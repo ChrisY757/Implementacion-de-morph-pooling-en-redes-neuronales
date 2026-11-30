@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avance de Tesis: Partición de Dominio (W), Entropía (ENT) y Migración a Google Colab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <!-- MathJax para ecuaciones matemáticas -->
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow: hidden;
+        }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        #slides-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .slide {
+            position: absolute;
+            width: 93%;
+            max-width: 1320px;
+            height: 88%;
+            background-color: #1e293b;
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+            padding: 2.2rem 3.2rem;
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.96);
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .slide::-webkit-scrollbar { width: 6px; }
+        .slide::-webkit-scrollbar-thumb { background-color: #475569; border-radius: 3px; }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+            z-index: 10;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 1.2rem;
+            right: 2.8rem;
+            z-index: 50;
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .nav-btn {
+            background-color: #334155;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover { background-color: #475569; transform: translateY(-1px); }
+        .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+        #progress-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #38bdf8, #10b981);
+            transition: width 0.3s ease;
+            z-index: 100;
+        }
+
+        .highlight { color: #38bdf8; font-weight: 600; }
+        .alert-red { color: #f87171; font-weight: 600; }
+        .alert-green { color: #34d399; font-weight: 600; }
+        .alert-amber { color: #fbbf24; font-weight: 600; }
+        .winner-row {
+            background-color: rgba(16, 185, 129, 0.10);
+            border-left: 3px solid #10b981;
+        }
+        .sig-badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 700;
+            background-color: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+        }
+
+        @media print {
+            body { overflow: visible; background-color: #0f172a; }
+            #slides-container { display: block; height: auto; width: 100%; }
+            .slide {
+                position: relative;
+                opacity: 1 !important;
+                visibility: visible !important;
+                transform: none !important;
+                width: 100%;
+                max-width: none;
+                height: auto;
+                min-height: 92vh;
+                margin-bottom: 24px;
+                page-break-after: always;
+                box-shadow: none;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar" style="width: 0%;"></div>
+
+    <div id="slides-container">
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 1: PORTADA                                                      -->
+        <!-- ===================================================================== -->
+        <div class="slide active">
+            <div class="flex flex-col justify-center h-full text-center">
+                <div class="inline-flex items-center justify-center gap-2 mx-auto px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold tracking-widest uppercase mb-5">
+                    Trabajo Final de Grado · Ingeniería en Informática (FP-UNA) · Fase III
+                </div>
+                <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-5 leading-tight">
+                    Partición de Dominio ($W$), Entropía ($\text{ENT}$) <br>
+                    y Escalado Cloud en <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-emerald-400">Pooling Morfológico Adaptativo</span>
+                </h1>
+                <p class="text-base md:text-lg text-slate-300 mt-1 max-w-4xl mx-auto leading-relaxed">
+                    Implementación algorítmica fiel a Vázquez Noguera et al. (<i>IEEE Access</i>, 2019), migración optimizada de GPU local a <b>Google Colab (Tesla T4)</b> y análisis estadístico de <b>294 nuevos experimentos A/B pareados</b> (<b>588 modelos</b> a 50 épocas; <b>1,104 modelos acumulados</b>).
+                </p>
+
+                <!-- KPIs rápidos de portada -->
+                <div class="grid grid-cols-4 gap-4 max-w-4xl mx-auto w-full mt-8">
+                    <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3.5">
+                        <div class="text-2xl font-black text-sky-400 font-mono">W0 – W49</div>
+                        <div class="text-xs text-slate-400 mt-1">Sub-regiones con unión por contacto</div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3.5">
+                        <div class="text-2xl font-black text-emerald-400 font-mono">ENT (0–255)</div>
+                        <div class="text-xs text-slate-400 mt-1">Entropía de Shannon + ImageNet fix</div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3.5">
+                        <div class="text-2xl font-black text-amber-400 font-mono">3.2× – 4.1×</div>
+                        <div class="text-xs text-slate-400 mt-1">Aceleración real en Google Colab T4</div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3.5">
+                        <div class="text-2xl font-black text-purple-400 font-mono">95.76% / .9917</div>
+                        <div class="text-xs text-slate-400 mt-1">Nuevos récords de Accuracy y AUC</div>
+                    </div>
+                </div>
+
+                <div class="mt-9 flex flex-wrap justify-center gap-10 text-slate-300 border-t border-slate-700/70 pt-6 max-w-3xl mx-auto w-full">
+                    <div class="text-left">
+                        <p class="text-xs uppercase tracking-wider text-slate-500">Tesista</p>
+                        <p class="font-semibold text-sm">Christian Yegros</p>
+                    </div>
+                    <div class="text-left">
+                        <p class="text-xs uppercase tracking-wider text-slate-500">Tutor</p>
+                        <p class="font-semibold text-sm">Prof. Dr. José Luis Vázquez Noguera</p>
+                    </div>
+                    <div class="text-left">
+                        <p class="text-xs uppercase tracking-wider text-slate-500">Evolución de Infraestructura</p>
+                        <p class="font-semibold text-sm font-mono"><span class="text-slate-400">GTX 1650 (4GB)</span> <span class="text-emerald-400">→ Tesla T4 Cloud (15GB)</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 2: QUÉ SE HIZO EN ESTA ETAPA (RESUMEN DE INGENIERÍA)            -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-4 border-b border-slate-700 pb-3 flex justify-between items-center">
+                <span>1. ¿Qué se implementó en esta etapa?</span>
+                <span class="text-xs font-mono bg-sky-950/80 text-sky-300 px-3 py-1 rounded-full border border-sky-500/40">Arquitectura de Software y Algoritmos</span>
+            </h2>
+            <p class="text-sm text-slate-300 mb-4">
+                Partiendo de la capa base inicial (que solo admitía ventana local <code>W0</code> o global <code>W1</code> y descriptores de momento/moda), se rediseñó el pipeline completo en <b>4 bloques técnicos</b> verificados con pruebas unitarias contra fuerza bruta (error $&lt; 10^{-6}$ y <b>0% colores falsos</b>):
+            </p>
+
+            <div class="grid grid-cols-2 gap-4 flex-1">
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Bloque A · morph_pool_layer.py &amp; models.py</span>
+                            <span class="font-mono text-[11px] bg-slate-900 px-2 py-0.5 rounded text-slate-300">--partition W0..W64</span>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1.5">Estrategias de Partición de Dominio ($W$)</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Se implementaron las dos familias de selección de dominio de la Sección II-A (Figs. 2 y 3) del artículo base:
+                            <b>Estrategia 1 (<code>W0</code>)</b> mediante vecindad deslizante local ($3\times3, 5\times5, 7\times7$) y <b>Estrategia 2 (<code>W1, W4, W9, W16, W25, W36, W49, W64</code>)</b> dividiendo el mapa espacial en $M'\times N'$ sub-regiones con unión exacta en los bordes.
+                        </p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-700/70 text-[11px] text-sky-300 font-mono">
+                        ✓ Propagado a CNNClassifier, ResNet-18 y VGG-16
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Bloque B · morph_pool_layer.py</span>
+                            <span class="font-mono text-[11px] bg-slate-900 px-2 py-0.5 rounded text-slate-300">--metric ENT</span>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1.5">Descriptor de Entropía de Shannon (<code>ENT</code>)</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Nuevo descriptor $\phi_{\text{Ent}}$ cuantizado en <b>256 niveles discretos (8 bits: <code>0..255</code>)</b> para medir la riqueza de textura cromática por canal. Incluye <b>des-normalización automática de ImageNet</b> cuando recibe tensores de <code>ResNet-18</code> o <code>VGG-16</code> y cálculo dual vectorizado en GPU.
+                        </p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-700/70 text-[11px] text-emerald-300 font-mono">
+                        ✓ También se unificó la cuantización 0..255 en MO1 y MO2
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Bloque C · train_eval.py &amp; Colab Notebook</span>
+                            <span class="font-mono text-[11px] bg-slate-900 px-2 py-0.5 rounded text-slate-300">--amp · VRAM Cache</span>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1.5">Migración y Optimización para Google Colab (T4)</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Notebook autónomo conectado a Google Drive con copia paralela a SSD local, <b>precomputación única</b> compartida entre todas las semillas, <b>alojamiento directo de tensores en VRAM</b> y precisión mixta <b>FP16 Tensor Cores</b> (manteniendo <code>MorphPool</code> en FP32 exacto).
+                        </p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-700/70 text-[11px] text-amber-300 font-mono">
+                        ✓ + Interfaz de escritorio gui_experimentos.py actualizada
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Bloque D · Reportes y Trazabilidad</span>
+                            <span class="font-mono text-[11px] bg-slate-900 px-2 py-0.5 rounded text-slate-300">294 corridas nuevas</span>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1.5">Validación Masiva Multi-Semilla ($n=10$, 50 Épocas)</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Nomenclatura estandarizada del paper (<code>B7W0</code>, <code>B2W1</code>, <code>B2W9</code>, <code>B2W16</code>, <code>B2W25</code>, <code>B2W49</code>) integrada en informes HTML/JSON con test $t$ de Student pareado sobre <code>archive_2k_2</code>, <code>archive</code>, <code>archive11k_1</code> y <code>archive11k_2</code>.
+                        </p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-700/70 text-[11px] text-purple-300 font-mono">
+                        ✓ Respaldo automático en Drive de cada HTML y JSON
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 3: CÓMO FUNCIONAN LAS PARTICIONES DE DOMINIO (DIAGRAMAS SVG)    -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>2. ¿Cómo se hicieron las Particiones de Dominio ($W$)?</span>
+                <span class="text-xs font-mono bg-indigo-950/80 text-indigo-300 px-3 py-1 rounded-full border border-indigo-500/40">Sección II-A · Figs. 2 y 3 (Vázquez Noguera et al., 2019)</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+                <b>Principio fundamental:</b> En toda la red neuronal, la selección del píxel ganador <b>se mantiene siempre en bloques de <code>2×2</code> con paso 2</b> (para conservar detalles del lunar y comparar en igualdad estricta contra <code>MaxPool2d(2,2)</code>). Lo que cambia con $W$ es <b>de qué región $D_m$ se extraen los pesos cromáticos $\psi = (\psi_R, \psi_G, \psi_B)$</b> que ordenan esos 4 píxeles:
+            </p>
+
+            <!-- 3 Diagramas SVG explicativos -->
+            <div class="grid grid-cols-3 gap-4 mb-3">
+                <!-- SVG 1: W0 -->
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5 text-center">
+                    <div class="text-xs font-bold text-sky-400 uppercase mb-1">Estrategia 1: Vecindad Local (<code>W0</code>)</div>
+                    <svg viewBox="0 0 180 135" class="w-40 h-28 mx-auto my-1">
+                        <rect x="25" y="10" width="130" height="115" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+                        <ellipse cx="90" cy="68" rx="34" ry="26" fill="#7c2d12" opacity="0.75"/>
+                        <!-- Lupa 7x7 -->
+                        <rect x="58" y="36" width="56" height="56" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4,2"/>
+                        <!-- Celda 2x2 central -->
+                        <rect x="80" y="58" width="12" height="12" fill="#10b981" stroke="#ffffff" stroke-width="1.5"/>
+                        <text x="90" y="108" text-anchor="middle" font-size="9" fill="#93c5fd" font-family="monospace">Lupa local 5×5 / 7×7 → ψ</text>
+                    </svg>
+                    <p class="text-[11px] text-slate-300 leading-snug">
+                        Una ventana deslizante (<code>B5W0</code> o <code>B7W0</code>) rodea a cada cuadrito <code>2×2</code> (verde) para calcular su propio $\psi$ local.
+                    </p>
+                </div>
+
+                <!-- SVG 2: Sub-regiones W9 / W25 / W49 -->
+                <div class="bg-slate-800/90 border border-emerald-500/40 rounded-xl p-3.5 text-center">
+                    <div class="text-xs font-bold text-emerald-400 uppercase mb-1">Estrategia 2: Sub-regiones (<code>W9..W49</code>)</div>
+                    <svg viewBox="0 0 180 135" class="w-40 h-28 mx-auto my-1">
+                        <rect x="25" y="10" width="130" height="115" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+                        <!-- Sector central resaltado -->
+                        <rect x="68.3" y="48.3" width="43.3" height="38.3" fill="rgba(16,185,129,0.25)"/>
+                        <ellipse cx="90" cy="68" rx="28" ry="21" fill="#9a3412" opacity="0.85"/>
+                        <!-- Grilla 3x3 -->
+                        <line x1="68.3" y1="10" x2="68.3" y2="125" stroke="#34d399" stroke-width="1.5"/>
+                        <line x1="111.6" y1="10" x2="111.6" y2="125" stroke="#34d399" stroke-width="1.5"/>
+                        <line x1="25" y1="48.3" x2="155" y2="48.3" stroke="#34d399" stroke-width="1.5"/>
+                        <line x1="25" y1="86.6" x2="155" y2="86.6" stroke="#34d399" stroke-width="1.5"/>
+                        <!-- Celda 2x2 interna -->
+                        <rect x="84" y="62" width="12" height="12" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5"/>
+                        <text x="46" y="28" text-anchor="middle" font-size="8.5" fill="#94a3b8" font-family="monospace">Piel</text>
+                        <text x="90" y="44" text-anchor="middle" font-size="8.5" fill="#6ee7b7" font-family="monospace">Lesión</text>
+                    </svg>
+                    <p class="text-[11px] text-slate-300 leading-snug">
+                        Divide la imagen en $M'\times N'$ sectores de $\lfloor H/M'\rfloor \times \lfloor W/N'\rfloor$ (<code>W9</code>=$3\times3$, <code>W25</code>=$5\times5$, <code>W49</code>=$7\times7$). Separa el núcleo del lunar de la piel sana. *(<code>W1</code> = 1 sector global $1\times1$)*.
+                    </p>
+                </div>
+
+                <!-- SVG 3: Regla de unión en frontera -->
+                <div class="bg-slate-800/90 border border-amber-500/40 rounded-xl p-3.5 text-center">
+                    <div class="text-xs font-bold text-amber-400 uppercase mb-1">Regla de Contacto en Bordes (Fig. 3)</div>
+                    <svg viewBox="0 0 180 135" class="w-40 h-28 mx-auto my-1">
+                        <rect x="25" y="10" width="130" height="115" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+                        <!-- Unión de 2 sub-regiones contiguas -->
+                        <rect x="68.3" y="48.3" width="86.7" height="38.3" fill="rgba(251,191,36,0.24)" stroke="#fbbf24" stroke-width="1.8"/>
+                        <line x1="68.3" y1="10" x2="68.3" y2="125" stroke="#475569" stroke-width="1"/>
+                        <line x1="111.6" y1="10" x2="111.6" y2="125" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3,2"/>
+                        <line x1="25" y1="48.3" x2="155" y2="48.3" stroke="#475569" stroke-width="1"/>
+                        <line x1="25" y1="86.6" x2="155" y2="86.6" stroke="#475569" stroke-width="1"/>
+                        <!-- Celda B pisando frontera -->
+                        <rect x="105" y="61" width="14" height="14" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>
+                        <text x="111" y="105" text-anchor="middle" font-size="8.5" fill="#fde68a" font-family="monospace">D_m = R_{2,2} ∪ R_{2,3}</text>
+                    </svg>
+                    <p class="text-[11px] text-slate-300 leading-snug">
+                        Si una ventana $B$ (roja) pisa la frontera entre dos o cuatro sub-regiones, el dominio $D_m$ <b>une exactamente todos los sectores en contacto</b>.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Resumen matemático de la selección vectorial -->
+            <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 flex items-center justify-between gap-4 text-xs">
+                <div class="space-y-1">
+                    <div class="font-bold text-white">Selección Morfológica Vectorial sin Colores Falsos (<code>AdaptiveMorphPooling2d</code>):</div>
+                    <p class="text-slate-300">
+                        Con los pesos $\psi_c(D_m)$ del dominio activo, cada uno de los 4 píxeles candidatos $\mathbf{x}_k = (R_k, G_k, B_k)$ dentro del bloque $2\times2$ recibe la proyección escalar $s_k = \psi_R R_k + \psi_G G_k + \psi_B B_k$, y pasa intacto el píxel físico completo $\mathbf{x}_{k^*}$ que maximiza $s_k$.
+                    </p>
+                </div>
+                <div class="bg-slate-800 px-4 py-2.5 rounded-lg border border-emerald-500/30 text-center shrink-0">
+                    <div class="text-[11px] text-slate-400">Fórmula de salida</div>
+                    <div class="text-sm text-emerald-300 font-semibold mt-0.5">$\mathbf{y} = \mathbf{x}_{\arg\max_{k \in \{1..4\}} \sum_c \psi_c x_{k,c}}$</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 4: IMPLEMENTACIÓN DE LA ENTROPÍA DE SHANNON (ENT)               -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>3. Implementación del Descriptor de Entropía (<code>ENT</code>)</span>
+                <span class="text-xs font-mono bg-emerald-950/80 text-emerald-300 px-3 py-1 rounded-full border border-emerald-500/40">Cuantización 8-bit (0..255) · GPU Vectorizado</span>
+            </h2>
+
+            <div class="grid grid-cols-2 gap-5 mb-3.5">
+                <!-- Columna izquierda: Motivación clínica + Ecuación -->
+                <div class="bg-slate-800/85 border border-slate-700 rounded-xl p-4 space-y-3">
+                    <h3 class="text-sm font-bold text-emerald-400 uppercase tracking-wider">¿Por qué Entropía en Dermatoscopía?</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        En fotografías de piel, el canal <b>Rojo</b> suele tener el <b>promedio (<code>MEAN</code>) más alto</b> simplemente por el tono rojizo/claro de la piel sana, aunque sea plano y sin textura. En cambio, la <b>Entropía de Shannon</b> ignora qué canal brilla más y premia al canal con <b>mayor diversidad de niveles e información estructural</b> (red pigmentaria atípica, glóbulos oscuros, velo azul-blanco):
+                    </p>
+                    <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-3 text-center">
+                        $$\phi_{\text{Ent}}(I_c) = -\sum_{i=0}^{255} p_i(I_c)\,\log_2\!\big(p_i(I_c)\big), \qquad \psi_c = \frac{\phi_{\text{Ent}}(I_c)}{\sum_{k \in \{R,G,B\}} \phi_{\text{Ent}}(I_k)}$$
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        donde $p_i(I_c) = \frac{h_i}{|D_m|}$ es la probabilidad empírica del nivel entero $i \in \{0,\dots,255\}$ dentro del dominio $D_m$ (evaluada sobre niveles con $p_i &gt; 0$).
+                    </p>
+                </div>
+
+                <!-- Columna derecha: 3 decisiones de ingeniería clave -->
+                <div class="space-y-3">
+                    <div class="bg-slate-800/85 border-l-4 border-sky-400 rounded-r-xl p-3.5">
+                        <h4 class="text-xs font-bold text-sky-300 uppercase">1. Restitución Automática ImageNet → [0, 255]</h4>
+                        <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                            <code>ResNet-18</code> y <code>VGG-16</code> normalizan la entrada con media/desviación de ImageNet (generando valores negativos como $-2.1$). La capa detecta automáticamente tensores fuera de $[0,1]$, restituye el color físico original $\hat{x}_c = \text{clip}(x_c \cdot \sigma_c + \mu_c, 0, 1)$ y cuantiza a $q = \lfloor 255\,\hat{x}_c + 0.5 \rfloor$.
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-800/85 border-l-4 border-emerald-400 rounded-r-xl p-3.5">
+                        <h4 class="text-xs font-bold text-emerald-300 uppercase">2. Motor Dual Vectorizado en GPU (Cero Bucles Python)</h4>
+                        <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                            • <b>Dominios chicos ($n \le 64$, ej. <code>B5W0</code>, <code>B7W0</code>):</b> Ordena los $n$ píxeles cuantizados y suma multiplicidades exactas en memoria $O(n)$ sin alojar 256 bins por cada celda.<br>
+                            • <b>Sub-regiones grandes ($n &gt; 64$, ej. <code>W1..W49</code>):</b> Construye en paralelo los histogramas de 256 niveles con <code>torch.scatter_add_</code> en un solo kernel CUDA.
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-800/85 border-l-4 border-amber-400 rounded-r-xl p-3.5">
+                        <h4 class="text-xs font-bold text-amber-300 uppercase">3. Protección Anti-NaN en Zonas Planas</h4>
+                        <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                            Si una región es 100% uniforme (todos los píxeles idénticos $\Rightarrow \phi_R = \phi_G = \phi_B = 0$), asigna pesos equitativos seguros $\psi = [\tfrac{1}{3}, \tfrac{1}{3}, \tfrac{1}{3}]$ evitando divisiones $0/0$.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-xl px-4 py-2 text-xs text-emerald-200">
+                <b>Verificación numérica:</b> Validado contra implementación de referencia explícita sobre tensores sintéticos, parches planos y lotes ImageNet con discrepancia máxima $&lt; 10^{-6}$.
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 5: MIGRACIÓN DE LOCAL (GTX 1650) A GOOGLE COLAB (TESLA T4)      -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>4. Migración de Entorno Local a la Nube (Google Colab)</span>
+                <span class="text-xs font-mono bg-amber-950/80 text-amber-300 px-3 py-1 rounded-full border border-amber-500/40">GTX 1650 (4GB) → Tesla T4 (15GB VRAM)</span>
+            </h2>
+
+            <div class="grid grid-cols-12 gap-4 mb-3">
+                <!-- Por qué y cómo se optimizó -->
+                <div class="col-span-7 bg-slate-800/85 border border-slate-700 rounded-xl p-4 space-y-2.5">
+                    <h3 class="text-sm font-bold text-amber-400">¿Por qué migramos y qué cuello de botella resolvimos?</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Evaluar combinaciones de <code>W0..W49</code> y <code>ENT/SMO</code> con <b>10 semillas por experimento a 50 épocas</b> sobre <b>11,005 fotos</b> requería cientos de entrenamientos pesados. Al migrar inicialmente a Colab, la <b>Tesla T4</b> usaba $&lt;1\text{ GB}$ de VRAM y tardaba <b>14.6 min por semilla en VGG-16</b> por lecturas lentas de Google Drive y copias CPU→GPU en cada lote. Se rediseñó el motor con <b>5 optimizaciones</b>:
+                    </p>
+                    <ul class="text-xs text-slate-200 space-y-1.5 list-disc pl-4">
+                        <li><b>Staging paralelo a SSD local:</b> Copia multihilo (12 hilos) desde Google Drive a <code>/content/datasets_local</code> y decodificación JPEG paralela.</li>
+                        <li><b>Precomputación única multi-semilla:</b> Las capas iniciales fijas (incluyendo <code>MorphPool</code>) se calculan <b>1 sola vez</b> y se reutilizan en las 10 semillas.</li>
+                        <li><b>Caché directo en los 15 GB de VRAM:</b> Los tensores precomputados residen íntegros en la GPU (liberando ~6.6 GB de RAM del sistema y eliminando transferencias PCIe por época).</li>
+                        <li><b>Tensor Cores FP16 (<code>--amp</code>):</b> Convoluciones y capas densas aceleradas en FP16, manteniendo <code>AdaptiveMorphPooling2d</code> en <b>FP32 exacto</b>.</li>
+                        <li><b>Persistencia automática:</b> Cada <code>.html</code> y <code>.json</code> se respalda al instante en Google Drive (<code>reportes_colab/</code>).</li>
+                    </ul>
+                </div>
+
+                <!-- Comparativa medida de tiempos -->
+                <div class="col-span-5 bg-slate-900/90 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-emerald-400 mb-3">Tiempos Reales Medidos (50 Épocas por Red)</h3>
+
+                        <!-- Barra 1: VGG-16 11k -->
+                        <div class="mb-3.5">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-semibold text-purple-300">VGG-16 (11,005 imgs)</span>
+                                <span class="font-mono text-emerald-400 font-bold">3.2× más rápido</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 flex justify-between mb-1">
+                                <span>Colab sin optimizar: 878.2 s (14.6 min)</span>
+                            </div>
+                            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden mb-1.5">
+                                <div class="bg-rose-500/80 h-full" style="width: 100%"></div>
+                            </div>
+                            <div class="text-[11px] text-emerald-300 flex justify-between mb-1">
+                                <span>Colab T4 Optimizado: <b>277.5 s (4.6 min)</b></span>
+                            </div>
+                            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                                <div class="bg-emerald-400 h-full" style="width: 31.6%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Barra 2: CNN Simple 11k -->
+                        <div class="mb-3.5">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-semibold text-sky-300">CNN Simple (11,005 imgs)</span>
+                                <span class="font-mono text-emerald-400 font-bold">4.1× más rápido</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 mb-1">GTX 1650 Local: 172.7 s (2.9 min)</div>
+                            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden mb-1.5">
+                                <div class="bg-slate-500 h-full" style="width: 100%"></div>
+                            </div>
+                            <div class="text-[11px] text-emerald-300 mb-1">Colab T4 Optimizado: <b>41.8 s</b></div>
+                            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                                <div class="bg-sky-400 h-full" style="width: 24.2%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Barra 3: ResNet-18 11k -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-semibold text-amber-300">ResNet-18 (11,005 imgs)</span>
+                                <span class="font-mono text-emerald-400 font-bold">5.2× más rápido</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 mb-1">GTX 1650 Local: 490.2 s (8.2 min) → Colab T4: <b>93.3 s (1.5 min)</b></div>
+                            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                                <div class="bg-amber-400 h-full" style="width: 19%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-2.5 border-t border-slate-700 text-[11px] text-slate-300 font-mono">
+                        Overhead MorphPool vs MaxPool en T4: <b>0%</b> (41.8s vs 42.0s en CNN; 93.3s vs 93.3s en ResNet)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 6: PANORAMA DE LA CAMPAÑA EXPERIMENTAL Y RIGOR METODOLÓGICO     -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>5. Alcance de la Nueva Campaña Experimental (50 Épocas)</span>
+                <span class="text-xs font-mono bg-emerald-950/80 text-emerald-300 px-3 py-1 rounded-full border border-emerald-500/40">294 Pares A/B Nuevos · 552 Acumulados</span>
+            </h2>
+
+            <div class="grid grid-cols-4 gap-3.5 mb-4">
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5">
+                    <div class="text-xs text-sky-400 font-bold uppercase">Escenario Controlado</div>
+                    <div class="text-xl font-black text-white font-mono mt-1">archive_2k_2</div>
+                    <div class="text-xs text-slate-400 mt-0.5">2,874 fotos · <b>90 corridas A/B</b></div>
+                    <div class="text-[11px] text-slate-300 mt-2"><code>CNN Simple</code> con <code>ENT</code> y <code>SMO</code> en <code>B7W0, W1, W9, W25, W49</code> ($n=10$ seeds c/u).</div>
+                </div>
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5">
+                    <div class="text-xs text-emerald-400 font-bold uppercase">Escala Masiva CNN</div>
+                    <div class="text-xl font-black text-white font-mono mt-1">11k_1 &amp; 11k_2</div>
+                    <div class="text-xs text-slate-400 mt-0.5">11,005 fotos · <b>90 corridas A/B</b></div>
+                    <div class="text-[11px] text-slate-300 mt-2"><code>CNN Simple</code> con <code>SMO</code> (<code>W1, W9, W25, W49</code>) y <code>ENT</code> (<code>B7W0, B7W9</code>), $n=10$ seeds.</div>
+                </div>
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5">
+                    <div class="text-xs text-amber-400 font-bold uppercase">Transfer Learning I</div>
+                    <div class="text-xl font-black text-white font-mono mt-1">ResNet-18 (11k)</div>
+                    <div class="text-xs text-slate-400 mt-0.5">11,005 fotos · <b>60 corridas A/B</b></div>
+                    <div class="text-[11px] text-slate-300 mt-2">Serie completa <code>SMO</code> (<code>W1, W9, W25, W49</code>) + <code>ENT</code> (<code>W9, W25</code>), $n=10$ seeds c/u.</div>
+                </div>
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5">
+                    <div class="text-xs text-purple-400 font-bold uppercase">Transfer Learning II</div>
+                    <div class="text-xl font-black text-white font-mono mt-1">VGG-16 (11k)</div>
+                    <div class="text-xs text-slate-400 mt-0.5">11,005 fotos · <b>24 corridas A/B</b></div>
+                    <div class="text-[11px] text-slate-300 mt-2">Evaluación en alta resolución <code>224×224</code> con <code>SMO</code> en <code>B2W9, B2W16, B2W49</code> (+ 30 en <code>archive</code>).</div>
+                </div>
+            </div>
+
+            <div class="bg-sky-950/35 border border-sky-500/40 rounded-xl p-4 mb-3">
+                <h3 class="text-sm font-bold text-sky-300 mb-1">Nota Metodológica Clave sobre las Semillas Aleatorias ($n=10$ por Carpeta)</h3>
+                <p class="text-xs text-slate-200 leading-relaxed">
+                    En cada experimento se generaron <b>10 semillas aleatorias independientes</b> ejecutadas bajo paridad estricta <i>ceteris paribus</i>: para cada semilla $s_i$, tanto <b>Red A (<code>MaxPool2d</code>)</b> como <b>Red B (<code>AdaptiveMorphPooling2d</code>)</b> comparten idéntica inicialización de pesos e idéntico orden de lotes. Por ello, al variar las semillas entre carpetas distintas, <b>la métrica rigurosa para comparar particiones entre sí es el diferencial pareado $\Delta = \text{Propuesto} - \text{Baseline}$</b> y su $p$-valor del test $t$ de Student pareado.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 text-center">
+                <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3">
+                    <div class="text-xs text-slate-400"> Fase Anterior (Local GTX 1650)</div>
+                    <div class="text-lg font-bold text-slate-200 font-mono mt-0.5">258 pares (516 redes)</div>
+                </div>
+                <div class="bg-slate-900/80 border border-emerald-500/40 rounded-xl p-3">
+                    <div class="text-xs text-emerald-400"> Nueva Fase ENT + W (Local + Colab T4)</div>
+                    <div class="text-lg font-bold text-emerald-300 font-mono mt-0.5">+294 pares (588 redes)</div>
+                </div>
+                <div class="bg-slate-900/80 border border-purple-500/40 rounded-xl p-3">
+                    <div class="text-xs text-purple-300"> Total Consolidado de la Tesis</div>
+                    <div class="text-lg font-black text-white font-mono mt-0.5">552 pares = 1,104 redes</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 7: HALLAZGO 1 — SINERGIA ENTRE ENTROPÍA (ENT) Y PARTICIÓN W     -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>6. Hallazgo 1: La Entropía (<code>ENT</code>) Requiere Sub-regiones (<code>W9–W49</code>)</span>
+                <span class="text-xs font-mono bg-emerald-950/80 text-emerald-300 px-3 py-1 rounded-full border border-emerald-500/40">CNN Simple · archive_2k_2 (n=10 seeds c/u)</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-3">
+                Uno de los descubrimientos más claros del estudio: <b><code>ENT</code> no mejora si se usa sin partición de sub-regiones</b>, pero <b>pasa a superar sistemáticamente a <code>MaxPool2d</code> en AUC, Accuracy y Sensibilidad en cuanto se divide la imagen en <code>W9</code>, <code>W25</code> o <code>W49</code></b>:
+            </p>
+
+            <table class="w-full text-left text-xs border-collapse mb-3.5">
+                <thead>
+                    <tr class="bg-slate-700/60 text-slate-200 uppercase tracking-wider">
+                        <th class="p-2.5 rounded-tl-lg">Configuración (<code>ENT</code>)</th>
+                        <th class="p-2.5">Píxeles por Dominio</th>
+                        <th class="p-2.5">AUC (Base → Prop)</th>
+                        <th class="p-2.5">Accuracy (Base → Prop)</th>
+                        <th class="p-2.5">Δ Acc ($p$-val)</th>
+                        <th class="p-2.5">Δ Sensibilidad</th>
+                        <th class="p-2.5 rounded-tr-lg">Diagnóstico Técnico</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700/80 font-mono">
+                    <tr>
+                        <td class="p-2.5 text-slate-300"><b>B7W0</b> (Vecindad 7×7)</td>
+                        <td class="p-2.5 text-slate-400">49 px</td>
+                        <td class="p-2.5">0.9311 → <span class="alert-green">0.9372</span></td>
+                        <td class="p-2.5">76.10% → 75.00%</td>
+                        <td class="p-2.5 alert-red">-1.10% (0.564)</td>
+                        <td class="p-2.5 alert-red">-0.87% (-26 FN)</td>
+                        <td class="p-2.5 font-sans text-slate-400">Muestra muy chica (49 px) para histograma de 256 niveles</td>
+                    </tr>
+                    <tr>
+                        <td class="p-2.5 text-slate-300"><b>B2W1</b> (Global 1×1)</td>
+                        <td class="p-2.5 text-slate-400">12,544 px</td>
+                        <td class="p-2.5">0.9466 → 0.9458</td>
+                        <td class="p-2.5">83.98% → 81.05%</td>
+                        <td class="p-2.5 alert-red">-2.93% (0.266)</td>
+                        <td class="p-2.5 alert-red">-8.33% (+2.47% Spec)</td>
+                        <td class="p-2.5 font-sans text-slate-400">Mezcla toda la piel sana con el lunar (diluye contraste local)</td>
+                    </tr>
+                    <tr class="winner-row">
+                        <td class="p-2.5 font-bold text-emerald-300">B2W9 (3×3 sectores)</td>
+                        <td class="p-2.5 text-slate-300">~1,369 px</td>
+                        <td class="p-2.5">0.9269 → <span class="alert-green">0.9277</span></td>
+                        <td class="p-2.5">73.27% → <span class="alert-green">74.43%</span></td>
+                        <td class="p-2.5 alert-green">+1.17% (0.525)</td>
+                        <td class="p-2.5 alert-green">+2.00% (+60 FN salv.)</td>
+                        <td class="p-2.5 font-sans text-emerald-300"><b>Gana en las 4 métricas a la vez</b> (+0.33% Spec)</td>
+                    </tr>
+                    <tr class="winner-row">
+                        <td class="p-2.5 font-bold text-emerald-300">B7W9 (3×3 + borde B7) ★</td>
+                        <td class="p-2.5 text-slate-300">~1,369 px</td>
+                        <td class="p-2.5">0.9357 → <span class="alert-green">0.9402</span></td>
+                        <td class="p-2.5">75.67% → <span class="alert-green">78.70%</span></td>
+                        <td class="p-2.5 alert-green">+3.03% (p=0.0566)</td>
+                        <td class="p-2.5 alert-green">+6.20% (+186 FN salv.)</td>
+                        <td class="p-2.5 font-sans text-emerald-300"><b>Mejor ENT: gana 7/10 seeds</b> (al borde de $p&lt;0.05$; en 11k_1 gana 4/4)</td>
+                    </tr>
+                    <tr class="winner-row">
+                        <td class="p-2.5 font-bold text-emerald-300">B2W25 (5×5 sectores)</td>
+                        <td class="p-2.5 text-slate-300">~484 px</td>
+                        <td class="p-2.5">0.9248 → <span class="alert-green">0.9289</span></td>
+                        <td class="p-2.5">76.63% → <span class="alert-green">76.75%</span></td>
+                        <td class="p-2.5 alert-green">+0.12% (0.954)</td>
+                        <td class="p-2.5 alert-green">+2.73% (+82 FN salv.)</td>
+                        <td class="p-2.5 font-sans text-emerald-300">Gana 7/10 seeds en Sensibilidad y 6/10 en AUC</td>
+                    </tr>
+                    <tr class="winner-row">
+                        <td class="p-2.5 font-bold text-emerald-300">B2W49 (7×7 sectores) ★</td>
+                        <td class="p-2.5 text-slate-300">256 px</td>
+                        <td class="p-2.5">0.9398 → <span class="alert-green">0.9431</span></td>
+                        <td class="p-2.5">78.73% → <span class="alert-green">80.48%</span></td>
+                        <td class="p-2.5 alert-green">+1.75% (p=0.0768)</td>
+                        <td class="p-2.5 alert-green">+5.10% (+153 FN salv.)</td>
+                        <td class="p-2.5 font-sans text-emerald-300"><b>Mayor AUC/Acc con ENT</b> ($p=0.070$ en Sensibilidad)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="bg-emerald-950/30 border border-emerald-500/40 rounded-xl p-3 text-xs text-slate-200">
+                <b>Explicación física demostrada:</b> Para estimar un histograma de 256 niveles se necesitan varios cientos de píxeles por sector (como los $256\text{–}1{,}369\text{ px}$ de <code>W49–W9</code>), pero manteniendo separados los sectores de lesión central y los de piel periférica. Esto justifica teórica y experimentalmente combinar <b>Entropía + Partición de Dominio</b>.
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 8: HALLAZGO 2 — SMO + SUB-REGIONES EN ARCHIVE_2K_2 (p=0.0217*)  -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>7. Hallazgo 2: Dominio de <code>SMO</code> con Sub-regiones ($p = 0.0217^*$)</span>
+                <span class="text-xs font-mono bg-sky-950/80 text-sky-300 px-3 py-1 rounded-full border border-sky-500/40">CNN Simple · archive_2k_2 · Significancia Estadística</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-4">
+                Al evaluar el descriptor de suavidad/dispersión <b><code>SMO</code></b> con las particiones <code>W9</code>, <code>W25</code> y <code>W49</code> sobre <code>archive_2k_2</code> ($n=10$ semillas cada una), <b>las tres configuraciones superan ampliamente a <code>MaxPool2d</code></b>, logrando significancia estadística formal ($p &lt; 0.05$) en <code>B2W49</code>:
+            </p>
+
+            <div class="grid grid-cols-3 gap-4 mb-4">
+                <!-- Card W9 -->
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-mono text-sm font-bold text-sky-400">SMO · B2W9 (3×3)</span>
+                        <span class="text-[11px] bg-sky-500/15 text-sky-300 px-2 py-0.5 rounded font-mono">Mayor Acc/Sens</span>
+                    </div>
+                    <div class="text-2xl font-black text-white font-mono">84.12% <span class="text-sm text-emerald-400">(+2.30%)</span></div>
+                    <div class="text-xs text-slate-400 mb-3">Baseline MaxPool: 81.82%</div>
+                    <div class="space-y-1.5 text-xs font-mono border-t border-slate-700 pt-2.5">
+                        <div class="flex justify-between"><span>AUC-ROC:</span><span class="text-emerald-300">0.9411 (+0.0036 · 7/10)</span></div>
+                        <div class="flex justify-between"><span>Sensibilidad:</span><span class="text-emerald-300">79.20% (+7.33% · 7/10)</span></div>
+                        <div class="flex justify-between"><span>Melanomas salv.:</span><span class="text-emerald-400 font-bold">+220 FN menos</span></div>
+                    </div>
+                </div>
+
+                <!-- Card W25 -->
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-mono text-sm font-bold text-sky-400">SMO · B2W25 (5×5)</span>
+                        <span class="text-[11px] bg-sky-500/15 text-sky-300 px-2 py-0.5 rounded font-mono">Mayor Δ Salto</span>
+                    </div>
+                    <div class="text-2xl font-black text-white font-mono">79.75% <span class="text-sm text-emerald-400">(+3.12%)</span></div>
+                    <div class="text-xs text-slate-400 mb-3">Baseline MaxPool: 76.63%</div>
+                    <div class="space-y-1.5 text-xs font-mono border-t border-slate-700 pt-2.5">
+                        <div class="flex justify-between"><span>AUC-ROC:</span><span class="text-emerald-300">0.9406 (+0.0021 · 6/10)</span></div>
+                        <div class="flex justify-between"><span>Sensibilidad:</span><span class="text-emerald-300">70.47% (+7.97% · 6/10)</span></div>
+                        <div class="flex justify-between"><span>Melanomas salv.:</span><span class="text-emerald-400 font-bold">+239 FN menos</span></div>
+                    </div>
+                </div>
+
+                <!-- Card W49 (ESTRELLA) -->
+                <div class="bg-emerald-950/35 border-2 border-emerald-500/60 rounded-xl p-4 shadow-lg">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-mono text-sm font-bold text-emerald-300">SMO · B2W49 (7×7)</span>
+                        <span class="sig-badge">✅ p = 0.0217*</span>
+                    </div>
+                    <div class="text-2xl font-black text-white font-mono">0.9345 <span class="text-sm text-emerald-400">(+0.0087 AUC)</span></div>
+                    <div class="text-xs text-slate-300 mb-3">Baseline AUC: 0.9258 · Gana 7/10 seeds</div>
+                    <div class="space-y-1.5 text-xs font-mono border-t border-emerald-500/30 pt-2.5">
+                        <div class="flex justify-between"><span>Accuracy:</span><span class="text-emerald-300">80.10% (+2.53% · 7/10)</span></div>
+                        <div class="flex justify-between"><span>Sensibilidad:</span><span class="text-emerald-300">68.17% (+4.20% · -126 FN)</span></div>
+                        <div class="flex justify-between"><span>Especificidad:</span><span class="text-emerald-300">92.03% (+0.87% · -26 FP)</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3.5 text-xs text-slate-200 leading-relaxed">
+                <b>Impacto clínico y estabilidad:</b> En <code>SMO + B2W49</code> se reducen <b>simultáneamente ambos errores clínicos</b> (126 melanomas no detectados menos y 26 biopsias innecesarias menos), mientras que en semillas adversas donde <code>MaxPool2d</code> colapsa por artefactos de color (ej. <code>s311</code> en <code>W25</code>: 61.50% Acc; <code>s576</code> en <code>W49</code>: 73.17% Acc), <code>MorphPool</code> las rescata hasta <b>87.17% (+25.67%)</b> y <b>89.50% (+16.33%)</b> respectivamente.
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 9: HALLAZGO 3 — ESCALA MASIVA 11K EN CNN SIMPLE                 -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>8. Hallazgo 3: Escala Masiva (11,005 Imágenes) en <code>CNN Simple</code></span>
+                <span class="text-xs font-mono bg-indigo-950/80 text-indigo-300 px-3 py-1 rounded-full border border-indigo-500/40">archive11k_1 &amp; archive11k_2 (90 corridas A/B)</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-3">
+                Al cuadruplicar el tamaño del dataset a <b>11,005 imágenes dermatoscópicas</b> (9,605 train / 1,400 test balanceado con 700 melanomas reales), las sub-regiones <code>W25</code> y <code>W49</code> consolidan ganancias de precisión y fuertes reducciones de varianza entre semillas:
+            </p>
+
+            <table class="w-full text-left text-xs border-collapse mb-4">
+                <thead>
+                    <tr class="bg-slate-700/60 text-slate-200 uppercase tracking-wider">
+                        <th class="p-2.5 rounded-tl-lg">Dataset</th>
+                        <th class="p-2.5">Configuración ($n=10$)</th>
+                        <th class="p-2.5">AUC-ROC</th>
+                        <th class="p-2.5">Accuracy ± SD</th>
+                        <th class="p-2.5">Sensibilidad</th>
+                        <th class="p-2.5">Especificidad</th>
+                        <th class="p-2.5 rounded-tr-lg">Resultado Principal</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700/80 font-mono">
+                    <tr class="winner-row">
+                        <td class="p-2.5 text-sky-300">11k_1</td>
+                        <td class="p-2.5 font-bold text-emerald-300">SMO · B2W25 ★</td>
+                        <td class="p-2.5">0.9541 → <span class="alert-green">0.9584</span></td>
+                        <td class="p-2.5">85.19±6.56 → <span class="alert-green">87.41±3.26%</span></td>
+                        <td class="p-2.5">81.49 → <span class="alert-green">87.33% (+5.84%)</span></td>
+                        <td class="p-2.5">88.89 → 87.49%</td>
+                        <td class="p-2.5 font-sans text-emerald-300"><b>-50% varianza Acc · +409 melanomas salvados</b></td>
+                    </tr>
+                    <tr>
+                        <td class="p-2.5 text-sky-300">11k_1</td>
+                        <td class="p-2.5 text-white">SMO · B2W49</td>
+                        <td class="p-2.5">0.9502 → <span class="alert-green">0.9560</span></td>
+                        <td class="p-2.5">80.91 → 80.18%</td>
+                        <td class="p-2.5">82.89 → 79.73%</td>
+                        <td class="p-2.5">78.93 → <span class="alert-green">80.63%</span></td>
+                        <td class="p-2.5 font-sans text-slate-300">+0.0059 AUC (gana 7/10, -48% SD) y -119 FP</td>
+                    </tr>
+                    <tr class="winner-row">
+                        <td class="p-2.5 text-sky-300">11k_1</td>
+                        <td class="p-2.5 font-bold text-emerald-300">ENT · B7W9</td>
+                        <td class="p-2.5">0.9464 → <span class="alert-green">0.9490</span></td>
+                        <td class="p-2.5">78.46 → <span class="alert-green">78.88%</span></td>
+                        <td class="p-2.5">61.00 → <span class="alert-green">61.54%</span></td>
+                        <td class="p-2.5">95.93 → <span class="alert-green">96.21%</span></td>
+                        <td class="p-2.5 font-sans text-emerald-300"><b>Gana en las 4 métricas simultáneamente</b></td>
+                    </tr>
+                    <tr class="winner-row">
+                        <td class="p-2.5 text-purple-300">11k_2</td>
+                        <td class="p-2.5 font-bold text-emerald-300">SMO · B2W49 ★</td>
+                        <td class="p-2.5">0.9648 → 0.9646</td>
+                        <td class="p-2.5">87.89±5.27 → <span class="alert-green">88.83±3.25%</span></td>
+                        <td class="p-2.5">83.86 → <span class="alert-green">84.56%</span></td>
+                        <td class="p-2.5">91.93 → <span class="alert-green">93.10%</span></td>
+                        <td class="p-2.5 font-sans text-emerald-300"><b>Mayor Acc en CNN (88.83%) · -49 FN y -82 FP</b></td>
+                    </tr>
+                    <tr>
+                        <td class="p-2.5 text-purple-300">11k_2</td>
+                        <td class="p-2.5 text-white">SMO · B2W25</td>
+                        <td class="p-2.5">0.9612 → 0.9588</td>
+                        <td class="p-2.5">86.37 → 83.47%</td>
+                        <td class="p-2.5">80.27 → 71.73%</td>
+                        <td class="p-2.5">92.47 → <span class="alert-green">95.21%</span></td>
+                        <td class="p-2.5 font-sans"><span class="sig-badge">✅ p = 0.0242* Spec</span> <span class="text-slate-300">Gana 8/10 (-192 FP)</span></td>
+                    </tr>
+                    <tr class="winner-row">
+                        <td class="p-2.5 text-purple-300">11k_2</td>
+                        <td class="p-2.5 font-bold text-emerald-300">SMO · B2W1 (Global)</td>
+                        <td class="p-2.5">0.9512 → <span class="alert-green">0.9516</span></td>
+                        <td class="p-2.5">77.27±7.32 → <span class="alert-green">77.92±5.32%</span></td>
+                        <td class="p-2.5">57.17 → <span class="alert-green">58.34%</span></td>
+                        <td class="p-2.5">97.37 → <span class="alert-green">97.50%</span></td>
+                        <td class="p-2.5 font-sans text-emerald-300"><b>Gana en las 4 métricas (+82 FN salvados, -27% SD)</b></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="bg-slate-800/85 border border-slate-700 rounded-xl p-3 text-xs text-slate-300">
+                <b>Patrón de estabilización:</b> Tanto en <code>11k_1</code> (<code>SMO W25</code>: SD cae de $6.56\% \to 3.26\%$) como en <code>11k_2</code> (<code>SMO W49</code>: SD cae de $5.27\% \to 3.25\%$), eliminar los colores falsos en la primera capa evita que semillas desfavorables degraden el entrenamiento desde cero.
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 10: HALLAZGO 4 — CURVA DE PARTICIÓN EN RESNET-18                -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>9. Hallazgo 4: Curva de Partición en <code>ResNet-18</code> (60 Corridas)</span>
+                <span class="text-xs font-mono bg-amber-950/80 text-amber-300 px-3 py-1 rounded-full border border-amber-500/40">Transfer Learning · archive11k_1 (224×224 px)</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-3.5">
+                Sobre <code>ResNet-18</code> preentrenada en ImageNet (techo base $\sim 95.0\%$ Accuracy y $\sim 0.987$ AUC), evaluar toda la familia de particiones reveló <b>exactamente una curva con óptimo intermedio en <code>W9 / W25</code> y límite de sobre-partición en <code>W49</code></b>:
+            </p>
+
+            <div class="grid grid-cols-12 gap-4 mb-3.5">
+                <div class="col-span-8">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-slate-700/60 text-slate-200 uppercase tracking-wider">
+                                <th class="p-2.5 rounded-tl-lg">Configuración ($n=10$)</th>
+                                <th class="p-2.5">AUC (Prop)</th>
+                                <th class="p-2.5">Accuracy (Base → Prop)</th>
+                                <th class="p-2.5">Δ Acc ($p$)</th>
+                                <th class="p-2.5 rounded-tr-lg">Sensibilidad / Notas</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-700/80 font-mono">
+                            <tr class="winner-row">
+                                <td class="p-2.5 font-bold text-emerald-300">ENT · B2W9 ★</td>
+                                <td class="p-2.5">0.9870</td>
+                                <td class="p-2.5">94.95% → <span class="alert-green">95.10% ± 0.48%</span></td>
+                                <td class="p-2.5 alert-green">+0.15% (0.254)</td>
+                                <td class="p-2.5 font-sans text-emerald-300"><b>Mejor ResNet · Gana 7/10 seeds (+1 empate), -22 FP</b></td>
+                            </tr>
+                            <tr>
+                                <td class="p-2.5 text-sky-300">ENT · B2W25</td>
+                                <td class="p-2.5">0.9871</td>
+                                <td class="p-2.5">95.09% → 95.04% ± 0.23%</td>
+                                <td class="p-2.5 text-slate-300">-0.05% (0.711)</td>
+                                <td class="p-2.5 font-sans text-slate-300">Empate técnico · <b>Menor varianza del proyecto (±0.23%)</b></td>
+                            </tr>
+                            <tr>
+                                <td class="p-2.5 text-slate-300">SMO · B2W1 (Global)</td>
+                                <td class="p-2.5">0.9863</td>
+                                <td class="p-2.5">94.94% → 94.66% ± 0.74%</td>
+                                <td class="p-2.5 text-slate-400">-0.28% (0.347)</td>
+                                <td class="p-2.5 font-sans text-slate-400">Empate estadístico · Pico 95.93% en <code>s936</code></td>
+                            </tr>
+                            <tr class="winner-row">
+                                <td class="p-2.5 font-bold text-emerald-300">SMO · B2W9</td>
+                                <td class="p-2.5">0.9863</td>
+                                <td class="p-2.5">94.86% → 94.75% ± 0.61%</td>
+                                <td class="p-2.5 text-slate-300">-0.11% (0.633)</td>
+                                <td class="p-2.5 font-sans text-emerald-300"><b>Gana en 8 de 10 semillas en Sensibilidad (95.27%)</b></td>
+                            </tr>
+                            <tr class="winner-row">
+                                <td class="p-2.5 font-bold text-emerald-300">SMO · B2W25 ★</td>
+                                <td class="p-2.5 alert-green">0.9869</td>
+                                <td class="p-2.5">94.71% → <span class="alert-green">94.72% ± 0.48%</span></td>
+                                <td class="p-2.5 alert-green">+0.01% (0.980)</td>
+                                <td class="p-2.5 font-sans text-emerald-300"><b>Gana en AUC (+0.0004), Acc y Sens (+16 FN salv.)</b></td>
+                            </tr>
+                            <tr>
+                                <td class="p-2.5 text-rose-300">SMO · B2W49 (7×7)</td>
+                                <td class="p-2.5">0.9861</td>
+                                <td class="p-2.5">95.01% → 94.49% ± 0.65%</td>
+                                <td class="p-2.5 alert-red">-0.52% (0.037*)</td>
+                                <td class="p-2.5 font-sans text-rose-300">⚠️ Límite de sobre-partición en mapas residuales</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Gráfico SVG de la curva en U invertida -->
+                <div class="col-span-4 bg-slate-900/90 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div class="text-xs font-bold text-amber-300 uppercase text-center">Curva Δ Accuracy vs. Partición (SMO)</div>
+                    <svg viewBox="0 0 230 150" class="w-full h-36 my-1">
+                        <!-- Línea cero (Baseline MaxPool) -->
+                        <line x1="30" y1="62" x2="215" y2="62" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4,3"/>
+                        <text x="26" y="65" text-anchor="end" font-size="8.5" fill="#94a3b8" font-family="monospace">0%</text>
+                        <!-- Curva W1 -> W9 -> W25 -> W49 -->
+                        <polyline points="48,88 102,72 156,60 205,112" fill="none" stroke="#34d399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="48" cy="88" r="4.5" fill="#94a3b8"/>
+                        <circle cx="102" cy="72" r="4.5" fill="#38bdf8"/>
+                        <circle cx="156" cy="60" r="5.5" fill="#10b981" stroke="#ffffff" stroke-width="1.5"/>
+                        <circle cx="205" cy="112" r="4.5" fill="#f87171"/>
+                        <!-- Etiquetas -->
+                        <text x="48" y="103" text-anchor="middle" font-size="8.5" fill="#cbd5e1" font-family="monospace">-0.28%</text>
+                        <text x="102" y="86" text-anchor="middle" font-size="8.5" fill="#38bdf8" font-family="monospace">-0.11%</text>
+                        <text x="156" y="49" text-anchor="middle" font-size="9" font-weight="bold" fill="#34d399" font-family="monospace">+0.01% ★</text>
+                        <text x="198" y="127" text-anchor="middle" font-size="8.5" fill="#f87171" font-family="monospace">-0.52%*</text>
+                        <text x="48" y="143" text-anchor="middle" font-size="9" fill="#94a3b8" font-family="monospace">W1</text>
+                        <text x="102" y="143" text-anchor="middle" font-size="9" fill="#94a3b8" font-family="monospace">W9</text>
+                        <text x="156" y="143" text-anchor="middle" font-size="9" fill="#34d399" font-family="monospace">W25</text>
+                        <text x="205" y="143" text-anchor="middle" font-size="9" fill="#f87171" font-family="monospace">W49</text>
+                    </svg>
+                    <p class="text-[11px] text-slate-300 leading-snug">
+                        Confirma el comportamiento teórico del artículo de 2019: <b><code>W9–W25</code> es la zona dulce</b>; fragmentar en 49 micro-sectores introduce transiciones excesivas en los atajos residuales.
+                    </p>
+                </div>
+            </div>
+
+            <div class="bg-emerald-950/30 border border-emerald-500/35 rounded-xl px-4 py-2 text-xs text-emerald-200">
+                <b>Validación de la restitución ImageNet:</b> El éxito de <code>ResNet-18 + ENT + B2W9</code> (<b>95.10% Acc, 7/10 victorias, pico AUC 0.9896</b>) demuestra que recuperar el rango físico $[0,255]$ antes de medir entropía es totalmente compatible con redes preentrenadas.
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 11: HALLAZGO 5 — NUEVOS RÉCORDS ABSOLUTOS EN VGG-16 (11K)       -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>10. Hallazgo 5: Nuevos Récords Absolutos con <code>VGG-16</code> (11,005 Fotos)</span>
+                <span class="text-xs font-mono bg-purple-950/80 text-purple-300 px-3 py-1 rounded-full border border-purple-500/40">Máximo Desempeño Diagnóstico de toda la Tesis</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-4">
+                En <code>VGG-16</code> (donde <code>AdaptiveMorphPooling2d</code> reemplaza las 5 etapas secuenciales de submuestreo del bloque convolucional), las particiones en sub-regiones sobre <code>archive11k_1</code> alcanzaron <b>las cifras más altas registradas en los 1,104 modelos entrenados en el proyecto</b>:
+            </p>
+
+            <div class="grid grid-cols-3 gap-4 mb-4">
+                <!-- Récord 1: B2W16 -->
+                <div class="bg-purple-950/30 border-2 border-purple-400/60 rounded-xl p-4 shadow-lg">
+                    <div class="text-xs font-bold uppercase tracking-wider text-purple-300 mb-1">🏆 Récord Histórico de AUC-ROC</div>
+                    <div class="font-mono text-sm font-bold text-white mb-2">VGG-16 · SMO · B2W16 (4×4, n=10)</div>
+                    <div class="text-3xl font-black text-emerald-400 font-mono">0.9896 <span class="text-xs text-slate-300">± 0.0012</span></div>
+                    <div class="text-xs text-purple-200 mt-0.5 mb-3">Pico individual: <b>0.9917</b> (<code>s261</code>) · Gana 7/10</div>
+                    <div class="space-y-1 text-xs font-mono border-t border-purple-500/30 pt-2.5">
+                        <div class="flex justify-between"><span>Accuracy:</span><span class="text-emerald-300">95.71% (+0.18% · 6/10)</span></div>
+                        <div class="flex justify-between"><span>Sensibilidad:</span><span class="text-emerald-300">95.43% (+0.01%)</span></div>
+                        <div class="flex justify-between"><span>Especificidad:</span><span class="text-emerald-300">96.00% (+0.34% · 7/10)</span></div>
+                        <div class="text-[11px] text-emerald-400 font-sans font-semibold pt-1">✓ Supera a MaxPool en las 4 métricas a la vez</div>
+                    </div>
+                </div>
+
+                <!-- Récord 2: B2W49 -->
+                <div class="bg-emerald-950/30 border-2 border-emerald-400/60 rounded-xl p-4 shadow-lg">
+                    <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">🏆 Récord de Accuracy Promedio</div>
+                    <div class="font-mono text-sm font-bold text-white mb-2">VGG-16 · SMO · B2W49 (7×7, n=9)</div>
+                    <div class="text-3xl font-black text-emerald-400 font-mono">95.76% <span class="text-xs text-slate-300">± 0.34%</span></div>
+                    <div class="text-xs text-emerald-200 mt-0.5 mb-3">Baseline MaxPool: 95.67% · Pico <b>96.29%</b> (<code>s35</code>)</div>
+                    <div class="space-y-1 text-xs font-mono border-t border-emerald-500/30 pt-2.5">
+                        <div class="flex justify-between"><span>Sensibilidad:</span><span class="text-emerald-300">95.44% (+0.17% · +11 FN)</span></div>
+                        <div class="flex justify-between"><span>Especificidad:</span><span class="text-emerald-300">96.08% (+0.01%)</span></div>
+                        <div class="flex justify-between"><span>AUC-ROC:</span><span class="text-slate-200">0.9888 (-27% SD vs Base)</span></div>
+                        <div class="text-[11px] text-emerald-400 font-sans font-semibold pt-1">✓ Gana en Accuracy, Sensibilidad y Especificidad</div>
+                    </div>
+                </div>
+
+                <!-- Récord 3: B2W9 -->
+                <div class="bg-sky-950/30 border-2 border-sky-400/50 rounded-xl p-4 shadow-lg">
+                    <div class="text-xs font-bold uppercase tracking-wider text-sky-300 mb-1">🏆 Récord Individual de Accuracy</div>
+                    <div class="font-mono text-sm font-bold text-white mb-2">VGG-16 · SMO · B2W9 (3×3, n=4)</div>
+                    <div class="text-3xl font-black text-sky-300 font-mono">96.43% <span class="text-xs text-slate-300">(semilla s574)</span></div>
+                    <div class="text-xs text-sky-200 mt-0.5 mb-3">Media 4 seeds: <b>95.75% ± 0.46%</b> (+0.03%)</div>
+                    <div class="space-y-1 text-xs font-mono border-t border-sky-500/30 pt-2.5">
+                        <div class="flex justify-between"><span>Sensibilidad:</span><span class="text-emerald-300">95.32% (SD 0.54→0.18%)</span></div>
+                        <div class="flex justify-between"><span>Especificidad:</span><span class="text-emerald-300">96.18% (+0.07% · 3/4)</span></div>
+                        <div class="flex justify-between"><span>Falsos Neg. (s574):</span><span class="text-emerald-300">37 → 31 de 700</span></div>
+                        <div class="text-[11px] text-sky-300 font-sans font-semibold pt-1">✓ Reduce 3× la varianza de Sensibilidad</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-800/85 border border-slate-700 rounded-xl p-3.5 text-xs text-slate-200 leading-relaxed">
+                <b>Por qué <code>VGG-16</code> aprovecha incluso mejor las particiones que <code>ResNet-18</code>:</b> A diferencia de ResNet (que comprime la entrada de golpe con una convolución $7\times7$ de paso 2 antes del pooling), <code>VGG-16</code> aplica convoluciones finas $3\times3$ directamente sobre los píxeles originales antes del primer submuestreo, preservando intacta la geometría espacial de las sub-regiones <code>W9</code>, <code>W16</code> y <code>W49</code>.
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 12: CONCLUSIONES CONSOLIDADAS Y PRÓXIMO PASO                    -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-4 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>11. Conclusiones de la Etapa y Siguiente Paso</span>
+                <span class="text-xs font-mono bg-emerald-950/80 text-emerald-300 px-3 py-1 rounded-full border border-emerald-500/40">552 Experimentos A/B · Capítulo W + ENT Cerrado</span>
+            </h2>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-emerald-500 space-y-1.5">
+                    <h3 class="text-sm font-bold text-emerald-400">1. Sinergia Comprobada: Entropía + Sub-regiones</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        <code>ENT</code> requiere dominios de escala intermedia: mientras en <code>B7W0</code> (49 px) o <code>W1</code> (global) no mejora, al combinarse con <b><code>W9, W25, W49</code></b> gana simultáneamente en AUC, Accuracy y Sensibilidad en <code>CNN Simple</code> (hasta <b>+3.03% Acc, $p=0.0566$, +186 melanomas salvados</b>) y logra el mejor <code>ResNet-18</code> con <b>95.10% Acc (7/10 seeds)</b>.
+                    </p>
+                </div>
+
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-sky-500 space-y-1.5">
+                    <h3 class="text-sm font-bold text-sky-400">2. Significancia Estadística ($p &lt; 0.05$) y Estabilidad con <code>SMO</code></h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Las sub-regiones con <code>SMO</code> alcanzan <b>$p = 0.0217^*$ en AUC</b> sobre <code>archive_2k_2</code> (<code>B2W49</code>, ganando en las 4 métricas), <b>+2.22% Acc y -409 FN</b> en <code>11k_1</code> (<code>B2W25</code>, mitad de varianza), <b>$p = 0.0242^*$ en Especificidad</b> (<code>B2W25</code>, <code>11k_2</code>) y <b>88.83% Acc</b> en <code>CNN Simple</code> (<code>B2W49</code>, <code>11k_2</code>).
+                    </p>
+                </div>
+
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-purple-500 space-y-1.5">
+                    <h3 class="text-sm font-bold text-purple-400">3. Nuevos Techos Diagnósticos en Transfer Learning</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        En <code>ResNet-18</code> se verifica la curva con óptimo intermedio en <code>W9–W25</code>. En <code>VGG-16</code> sobre 11,005 fotos se fijan los nuevos récords de toda la tesis: <b>95.76% Accuracy medio</b> (<code>B2W49</code>), <b>0.9896 AUC medio / 0.9917 pico</b> (<code>B2W16</code>, 4/4 métricas) y <b>96.43% Accuracy individual</b> (<code>B2W9</code>).
+                    </p>
+                </div>
+
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-amber-500 space-y-1.5">
+                    <h3 class="text-sm font-bold text-amber-400">4. Infraestructura Cloud Escalable con 0% Overhead</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        La migración a <b>Google Colab (Tesla T4)</b> con caché en VRAM y Tensor Cores FP16 aceleró los entrenamientos entre <b>3.2× y 5.2×</b> (<code>41.8 s</code> en CNN 11k; <code>4.6 min</code> en VGG-16 11k), manteniendo paridad de tiempo <code>1.00×</code> frente a <code>MaxPool2d</code>.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Puente al siguiente pedido del tutor -->
+            <div class="bg-indigo-950/45 border border-indigo-400/40 rounded-xl p-4 flex items-center justify-between gap-4">
+                <div>
+                    <div class="text-xs font-bold uppercase tracking-wider text-indigo-300 mb-1">Próxima Fase Solicitada por el Tutor (Estado del Arte de Pooling)</div>
+                    <p class="text-xs text-slate-200 leading-relaxed">
+                        Con las configuraciones óptimas ya definidas (<code>SMO/ENT</code> en <code>W9–W49</code> y <code>W1</code>), el siguiente paso es contrastar <code>AdaptiveMorphPooling2d</code> (ordenamiento vectorial sin colores falsos) frente a operadores marginales de la literatura: <b>SoftPool (ICCV 2021)</b>, <b>Mixed/Gated Pool (AISTATS 2016)</b>, <b>$L_p$ Pool (2014)</b>, <b>Stochastic Pool (ICLR 2013)</b> y <b>MorphPool marginal (BMVC 2022)</b>.
+                    </p>
+                </div>
+                <button onclick="window.print()" class="no-print shrink-0 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow transition">
+                    Exportar PDF
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- CONTROLES DE NAVEGACIÓN -->
+    <div id="controls" class="no-print">
+        <span id="slide-counter" class="text-slate-400 font-mono text-sm mr-2">1 / 12</span>
+        <button id="prev-btn" class="nav-btn" onclick="prevSlide()" title="Anterior (Flecha Izquierda)" disabled>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <button id="next-btn" class="nav-btn" onclick="nextSlide()" title="Siguiente (Flecha Derecha / Espacio)">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </button>
+    </div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const counter = document.getElementById('slide-counter');
+        const progressBar = document.getElementById('progress-bar');
+
+        let currentSlide = 0;
+        const totalSlides = slides.length;
+
+        function updateDeck() {
+            slides.forEach((slide, index) => {
+                if (index === currentSlide) slide.classList.add('active');
+                else slide.classList.remove('active');
+            });
+            prevBtn.disabled = currentSlide === 0;
+            nextBtn.disabled = currentSlide === totalSlides - 1;
+            counter.innerText = `${currentSlide + 1} / ${totalSlides}`;
+            progressBar.style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+        }
+
+        function nextSlide() { if (currentSlide < totalSlides - 1) { currentSlide++; updateDeck(); } }
+        function prevSlide() { if (currentSlide > 0) { currentSlide--; updateDeck(); } }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+        });
+
+        updateDeck();
+    </script>
+</body>
+</html>

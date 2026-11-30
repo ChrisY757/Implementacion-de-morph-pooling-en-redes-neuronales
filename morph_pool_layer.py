@@ -381,3 +381,62 @@ class AdaptiveMorphPooling2d(nn.Module):
 
     def _mode_high(self, x_stat):
         return self._compute_mode(x_stat, high=True)
+
+
+class SoftPool2d(nn.Module):
+    """
+    Implementación fiel de SoftPool2d según Stergiou, Poppe & Kalliatakis (ICCV 2021):
+    'Refining activation downsampling with SoftPool' (Sección 3 y Material Suplementario S7).
+
+    Para cada región local R de tamaño k x k (operando de manera marginal canal por canal):
+        w_i = exp(a_i) / sum_{j in R} exp(a_j)          (Ec. 1)
+        a_tilde = sum_{i in R} w_i * a_i                (Ec. 2)
+
+    Incluye las protecciones numéricas de rango finito descritas en la Sección S7:
+      - Retención de no-negatividad en las activaciones exponenciales: max(0, exp(a_i)).
+      - Límite inferior aritmético x_min según precisión para evitar dividendo cero o underflow.
+      - Ejecución vectorizada O(1) paralela en CUDA/CPU mediante sumas locales sobre la ventana R.
+    """
+
+    def __init__(self, kernel_size=2, stride=None, padding=0):
+        super(SoftPool2d, self).__init__()
+        if isinstance(kernel_size, int):
+            kernel_size = (kernel_size, kernel_size)
+        if stride is None:
+            stride = kernel_size
+        elif isinstance(stride, int):
+            stride = (stride, stride)
+        self.kernel_size = kernel_size
+        self.stride = stride
+        self.padding = padding
+
+    def forward(self, x):
+        orig_dtype = x.dtype
+        # Ejecutar en FP32 para evitar underflow/overflow aritmético en FP16 (Sección S7)
+        x_fp32 = x.float() if orig_dtype == torch.float16 else x
+        # Cota superior segura para prevenir inf/inf = NaN ante valores extremos
+        x_safe = x_fp32.clamp(max=80.0)
+        # Ec. (1) y Sección S7: e^{a_i} restringido a max(0, e^{a_i})
+        e_x = torch.exp(x_safe).clamp_min(0.0)
+        # Límite inferior aritmético x_min del tipo de punto flotante (Sección S7)
+        x_min = torch.finfo(x_fp32.dtype).tiny
+
+        # Ec. (2): a_tilde = sum_{i in R} (a_i * e^{a_i}) / max(x_min, sum_{j in R} e^{a_j})
+        num = F.avg_pool2d(
+            x_fp32 * e_x,
+            kernel_size=self.kernel_size,
+            stride=self.stride,
+            padding=self.padding,
+            divisor_override=1
+        )
+        den = F.avg_pool2d(
+            e_x,
+            kernel_size=self.kernel_size,
+            stride=self.stride,
+            padding=self.padding,
+            divisor_override=1
+        ).clamp_min(x_min)
+
+        out = num / den
+        return out.to(orig_dtype)
+

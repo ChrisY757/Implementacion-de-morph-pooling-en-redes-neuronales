@@ -25,6 +25,7 @@ MODEL_OPTIONS = [
 POOL_OPTIONS = [
     ("max", "max — MaxPool2d Estándar (Marginal)"),
     ("avg", "avg — AvgPool2d Estándar (Promedio)"),
+    ("soft", "soft — SoftPool2d SOTA (Stergiou et al., ICCV 2021)"),
 ]
 
 METRIC_OPTIONS = [

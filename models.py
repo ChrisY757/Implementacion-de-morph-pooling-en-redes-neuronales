@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from morph_pool_layer import AdaptiveMorphPooling2d
+from morph_pool_layer import AdaptiveMorphPooling2d, SoftPool2d
 import torchvision.models as models
 
 class CNNClassifier(nn.Module):
@@ -9,6 +9,8 @@ class CNNClassifier(nn.Module):
         self.use_morph_pool = use_morph_pool
         if use_morph_pool:
             self.pool = AdaptiveMorphPooling2d(2, 2, metric=metric, stat_window=stat_window, partition=partition)
+        elif pool_type == 'soft':
+            self.pool = SoftPool2d(2, 2)
         elif pool_type == 'avg':
             self.pool = nn.AvgPool2d(2, 2)
         else:
@@ -50,6 +52,8 @@ class PretrainedWithPool(nn.Module):
         self.backbone_name = backbone_name
         if use_morph:
             self.pool = AdaptiveMorphPooling2d(2, 2, metric=metric, stat_window=stat_window, partition=partition)
+        elif pool_type == 'soft':
+            self.pool = SoftPool2d(2, 2)
         elif pool_type == 'avg':
             self.pool = nn.AvgPool2d(2, 2)
         else:

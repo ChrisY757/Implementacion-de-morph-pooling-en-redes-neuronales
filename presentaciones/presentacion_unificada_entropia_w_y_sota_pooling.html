@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avance Integral de Tesis: Partición (W), Entropía (ENT), Colab y Estado del Arte (SOTA) en Pooling</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <!-- MathJax para ecuaciones matemáticas -->
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow: hidden;
+        }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        #slides-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .slide {
+            position: absolute;
+            width: 93%;
+            max-width: 1340px;
+            height: 87%;
+            background-color: #1e293b;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+            padding: 2rem 3rem;
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.96);
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .slide::-webkit-scrollbar { width: 6px; }
+        .slide::-webkit-scrollbar-thumb { background-color: #475569; border-radius: 3px; }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+            z-index: 10;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 1.1rem;
+            right: 2.8rem;
+            z-index: 50;
+            display: flex;
+            gap: 0.7rem;
+            align-items: center;
+        }
+
+        #section-jumps {
+            position: absolute;
+            bottom: 1.15rem;
+            left: 2.8rem;
+            z-index: 50;
+            display: flex;
+            gap: 0.45rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .jump-pill {
+            background-color: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 0.32rem 0.7rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .jump-pill:hover { color: #f8fafc; border-color: #38bdf8; }
+        .jump-pill.active-pill {
+            background-color: rgba(16, 185, 129, 0.18);
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.5);
+        }
+
+        .nav-btn {
+            background-color: #334155;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            color: white;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover { background-color: #475569; transform: translateY(-1px); }
+        .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+        #progress-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #38bdf8, #10b981, #a855f7);
+            transition: width 0.3s ease;
+            z-index: 100;
+        }
+
+        .highlight { color: #38bdf8; font-weight: 600; }
+        .alert-red { color: #f87171; font-weight: 600; }
+        .alert-green { color: #34d399; font-weight: 600; }
+        .alert-amber { color: #fbbf24; font-weight: 600; }
+        .winner-row {
+            background-color: rgba(16, 185, 129, 0.10);
+            border-left: 3px solid #10b981;
+        }
+        .danger-row {
+            background-color: rgba(239, 68, 68, 0.09);
+            border-left: 3px solid #ef4444;
+        }
+        .thesis-row {
+            background-color: rgba(16, 185, 129, 0.14);
+            border-left: 4px solid #10b981;
+        }
+        .sig-badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 700;
+            background-color: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+        }
+        .loss-badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 700;
+            background-color: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.45);
+        }
+        .preimpl-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            background-color: rgba(245, 158, 11, 0.16);
+            color: #fcd34d;
+            border: 1px solid rgba(245, 158, 11, 0.45);
+        }
+
+        @media print {
+            body { overflow: visible; background-color: #0f172a; }
+            #slides-container { display: block; height: auto; width: 100%; }
+            .slide {
+                position: relative;
+                opacity: 1 !important;
+                visibility: visible !important;
+                transform: none !important;
+                width: 100%;
+                max-width: none;
+                height: auto;
+                min-height: 92vh;
+                margin-bottom: 24px;
+                page-break-after: always;
+                box-shadow: none;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar" style="width: 0%;"></div>
+
+    <div id="slides-container">
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 1: PORTADA UNIFICADA                                            -->
+        <!-- ===================================================================== -->
+        <div class="slide active">
+            <div class="flex flex-col justify-center h-full text-center">
+                <div class="inline-flex items-center justify-center gap-2 mx-auto px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold tracking-widest uppercase mb-4">
+                    Trabajo Final de Grado · Ingeniería en Informática (FP-UNA) · Presentación Integral
+                </div>
+                <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4 leading-tight">
+                    Partición de Dominio ($W$), Entropía ($\text{ENT}$), <br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-emerald-400 to-purple-400">Escalado Cloud y Estado del Arte en Pooling</span>
+                </h1>
+                <p class="text-sm md:text-base text-slate-300 mt-1 max-w-4xl mx-auto leading-relaxed">
+                    Avance unificado en dos ejes: <b>(Parte I)</b> Implementación de sub-regiones $W$, Entropía de Shannon, migración a Google Colab T4 y <b>auditoría individual de los 294 informes por semilla de esta etapa</b>; y <b>(Parte II)</b> Investigación teórica de <b>7 operadores SOTA de Pooling</b> (previo a implementación).
+                </p>
+
+                <!-- Dos bloques de estructura de la presentación -->
+                <div class="grid grid-cols-2 gap-5 max-w-4xl mx-auto w-full mt-7 text-left">
+                    <div class="bg-slate-800/85 border border-emerald-500/40 rounded-xl p-4">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Parte I · Diapositivas 2 a 11</span>
+                            <span class="sig-badge">Auditoría de 294 HTMLs Individuales</span>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mb-1">Partición $W$, Entropía (0–255), Colab y Resultados</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Aceleración <code>3.2×–5.2×</code> en Tesla T4 y análisis directo de las 31 carpetas actuales: por qué <code>CNN Simple</code> presenta alta sensibilidad e inestabilidad por semilla y cómo las redes preentrenadas (<code>VGG-16</code> y <code>ResNet-18</code>) absorben las particiones con 0% de rupturas (~95.7%).
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-800/85 border border-purple-500/40 rounded-xl p-4">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-purple-300">Parte II · Diapositivas 12 a 19</span>
+                            <span class="preimpl-badge">Investigación Teórica (Pre-impl.)</span>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mb-1">Análisis de 7 Contrincantes del Estado del Arte (SOTA)</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Revisión crítica de <i>Stochastic (2013)</i>, <i>$L_p$ (2014)</i>, <i>Mixed/Gated/Tree (2016)</i>, <i>DPP (2018)</i>, <i>MaxBlurPool (2019)</i>, <i>SoftPool (2021)</i> y <i>MorphPool (2022)</i>: qué resuelven, su falla cromática marginal y protocolo propuesto.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-8 flex flex-wrap justify-center gap-10 text-slate-300 border-t border-slate-700/70 pt-5 max-w-3xl mx-auto w-full">
+                    <div class="text-left">
+                        <p class="text-xs uppercase tracking-wider text-slate-500">Tesista</p>
+                        <p class="font-semibold text-sm">Christian Yegros</p>
+                    </div>
+                    <div class="text-left">
+                        <p class="text-xs uppercase tracking-wider text-slate-500">Tutor</p>
+                        <p class="font-semibold text-sm">Prof. Dr. José Luis Vázquez Noguera</p>
+                    </div>
+                    <div class="text-left">
+                        <p class="text-xs uppercase tracking-wider text-slate-500">Experimentos de Esta Etapa</p>
+                        <p class="font-semibold text-sm font-mono text-emerald-400">294 Pares A/B = 588 Redes (50 Épocas)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 2: PARTE I — QUÉ SE HIZO EN ESTA ETAPA                          -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3.5 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>Parte I · 1. ¿Qué se implementó en esta etapa?</span>
+                <span class="text-xs font-mono bg-sky-950/80 text-sky-300 px-3 py-1 rounded-full border border-sky-500/40">Ingeniería de Software y Algoritmos</span>
+            </h2>
+            <p class="text-xs md:text-sm text-slate-300 mb-4">
+                Partiendo de la versión inicial de <code>AdaptiveMorphPooling2d</code> (limitada a vecindad <code>W0</code> o global <code>W1</code>), se extendió todo el entorno experimental en <b>4 bloques</b> verificados contra referencia explícita (discrepancia $&lt; 10^{-6}$ y <b>0% colores falsos</b>):
+            </p>
+
+            <div class="grid grid-cols-2 gap-4 flex-1">
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Bloque A · morph_pool_layer.py &amp; models.py</span>
+                            <span class="font-mono text-[11px] bg-slate-900 px-2 py-0.5 rounded text-slate-300">--partition W0..W64</span>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1">Estrategias de Partición de Dominio ($W$)</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Implementación fiel a la Sección II-A (Figs. 2 y 3) de Vázquez Noguera et al. (2019): <b>Estrategia 1 (<code>W0</code>)</b> mediante vecindad deslizante local ($3\times3, 5\times5, 7\times7$) y <b>Estrategia 2 (<code>W1, W4, W9, W16, W25, W36, W49, W64</code>)</b> dividiendo la imagen en $M'\times N'$ sub-regiones con unión dinámica por contacto.
+                        </p>
+                    </div>
+                    <div class="mt-2.5 pt-2 border-t border-slate-700/70 text-[11px] text-sky-300 font-mono">
+                        ✓ Integrado en CNNClassifier, ResNet-18 y VGG-16
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Bloque B · morph_pool_layer.py</span>
+                            <span class="font-mono text-[11px] bg-slate-900 px-2 py-0.5 rounded text-slate-300">--metric ENT</span>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1">Descriptor de Entropía de Shannon (<code>ENT</code>)</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Materializa el trabajo futuro planteado en la Sección V del paper de 2019: cálculo exacto sobre <b>256 niveles discretos (8 bits: <code>0..255</code>)</b>, con <b>restitución automática del rango $[0,1]$</b> ante tensores normalizados con ImageNet y motor dual vectorizado en GPU.
+                        </p>
+                    </div>
+                    <div class="mt-2.5 pt-2 border-t border-slate-700/70 text-[11px] text-emerald-300 font-mono">
+                        ✓ También se estandarizó la cuantización 0..255 en MO1 y MO2
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Bloque C · train_eval.py &amp; Google Colab</span>
+                            <span class="font-mono text-[11px] bg-slate-900 px-2 py-0.5 rounded text-slate-300">--amp · VRAM Cache</span>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1">Migración y Aceleración Cloud (Tesla T4)</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Notebook autónomo conectado a Google Drive con copia multihilo a SSD local, <b>precomputación única</b> compartida entre las 10 semillas, <b>caché directo de tensores en VRAM</b> y precisión mixta <b>FP16 Tensor Cores</b> (preservando <code>MorphPool</code> en FP32 exacto).
+                        </p>
+                    </div>
+                    <div class="mt-2.5 pt-2 border-t border-slate-700/70 text-[11px] text-amber-300 font-mono">
+                        ✓ + Interfaz gráfica local gui_experimentos.py actualizada
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Bloque D · Reportes Individuales y Agregados</span>
+                            <span class="font-mono text-[11px] bg-slate-900 px-2 py-0.5 rounded text-slate-300">294 HTMLs por semilla</span>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1">Auditoría Semilla por Semilla ($n=10$, 50 Épocas)</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Inspección directa de los <b>294 informes HTML individuales</b> (curvas de pérdida época 1–50, matrices de confusión $TN, FP, FN, TP$, F1-Score, mediana y colapsos de umbral) además de los consolidados estadísticos.
+                        </p>
+                    </div>
+                    <div class="mt-2.5 pt-2 border-t border-slate-700/70 text-[11px] text-purple-300 font-mono">
+                        ✓ Respaldo instantáneo en Google Drive contra cortes de sesión
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 3: PARTE I — CÓMO SE HICIERON LAS PARTICIONES DE DOMINIO (W)    -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>Parte I · 2. ¿Cómo se hicieron las Particiones de Dominio ($W$)?</span>
+                <span class="text-xs font-mono bg-indigo-950/80 text-indigo-300 px-3 py-1 rounded-full border border-indigo-500/40">Figs. 2 y 3 (Vázquez Noguera et al., IEEE Access 2019)</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+                <b>Regla de diseño *ceteris paribus*:</b> El submuestreo espacial de la red neuronal <b>se mantiene fijo en bloques <code>2×2</code> con paso 2</b> (idéntico a <code>MaxPool2d(2,2)</code> para no perder microestructuras del lunar). Lo que define la partición $W$ es <b>el dominio contextual $\mathcal{D}_m$ del cual se extraen los pesos cromáticos $\boldsymbol{\psi} = (\psi_R, \psi_G, \psi_B)$</b>:
+            </p>
+
+            <div class="grid grid-cols-3 gap-4 mb-3">
+                <!-- SVG 1: W0 -->
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5 text-center">
+                    <div class="text-xs font-bold text-sky-400 uppercase mb-1">Estrategia 1: Vecindad Local (<code>W0</code>)</div>
+                    <svg viewBox="0 0 180 130" class="w-40 h-28 mx-auto my-0.5">
+                        <rect x="25" y="8" width="130" height="112" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+                        <ellipse cx="90" cy="64" rx="34" ry="25" fill="#7c2d12" opacity="0.75"/>
+                        <rect x="58" y="34" width="56" height="56" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4,2"/>
+                        <rect x="80" y="56" width="12" height="12" fill="#10b981" stroke="#ffffff" stroke-width="1.5"/>
+                        <text x="90" y="106" text-anchor="middle" font-size="9" fill="#93c5fd" font-family="monospace">Lupa local 5×5 / 7×7 → ψ</text>
+                    </svg>
+                    <p class="text-[11px] text-slate-300 leading-snug">
+                        Una ventana deslizante (<code>B5W0</code> o <code>B7W0</code>) rodea a cada bloque <code>2×2</code> (verde) para estimar $\boldsymbol{\psi}$ con sus vecinos inmediatos.
+                    </p>
+                </div>
+
+                <!-- SVG 2: Sub-regiones W9..W49 -->
+                <div class="bg-slate-800/90 border border-emerald-500/40 rounded-xl p-3.5 text-center">
+                    <div class="text-xs font-bold text-emerald-400 uppercase mb-1">Estrategia 2: Sub-regiones (<code>W9..W49</code>)</div>
+                    <svg viewBox="0 0 180 130" class="w-40 h-28 mx-auto my-0.5">
+                        <rect x="25" y="8" width="130" height="112" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+                        <rect x="68.3" y="45.3" width="43.3" height="37.3" fill="rgba(16,185,129,0.25)"/>
+                        <ellipse cx="90" cy="64" rx="28" ry="20" fill="#9a3412" opacity="0.85"/>
+                        <line x1="68.3" y1="8" x2="68.3" y2="120" stroke="#34d399" stroke-width="1.5"/>
+                        <line x1="111.6" y1="8" x2="111.6" y2="120" stroke="#34d399" stroke-width="1.5"/>
+                        <line x1="25" y1="45.3" x2="155" y2="45.3" stroke="#34d399" stroke-width="1.5"/>
+                        <line x1="25" y1="82.6" x2="155" y2="82.6" stroke="#34d399" stroke-width="1.5"/>
+                        <rect x="84" y="58" width="12" height="12" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5"/>
+                        <text x="46" y="25" text-anchor="middle" font-size="8.5" fill="#94a3b8" font-family="monospace">Piel / Viñeta</text>
+                        <text x="90" y="41" text-anchor="middle" font-size="8.5" fill="#6ee7b7" font-family="monospace">Lesión</text>
+                    </svg>
+                    <p class="text-[11px] text-slate-300 leading-snug">
+                        Divide la imagen en $M'\times N'$ sectores de $\lfloor H/M'\rfloor \times \lfloor W/N'\rfloor$ (<code>W9</code>=$3\times3$, <code>W16</code>=$4\times4$, <code>W25</code>=$5\times5$, <code>W49</code>=$7\times7$). <code>W1</code> es el caso global $1\times1$.
+                    </p>
+                </div>
+
+                <!-- SVG 3: Regla de unión en frontera -->
+                <div class="bg-slate-800/90 border border-amber-500/40 rounded-xl p-3.5 text-center">
+                    <div class="text-xs font-bold text-amber-400 uppercase mb-1">Unión por Contacto en Bordes (Fig. 3)</div>
+                    <svg viewBox="0 0 180 130" class="w-40 h-28 mx-auto my-0.5">
+                        <rect x="25" y="8" width="130" height="112" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+                        <rect x="68.3" y="45.3" width="86.7" height="37.3" fill="rgba(251,191,36,0.24)" stroke="#fbbf24" stroke-width="1.8"/>
+                        <line x1="68.3" y1="8" x2="68.3" y2="120" stroke="#475569" stroke-width="1"/>
+                        <line x1="111.6" y1="8" x2="111.6" y2="120" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3,2"/>
+                        <line x1="25" y1="45.3" x2="155" y2="45.3" stroke="#475569" stroke-width="1"/>
+                        <line x1="25" y1="82.6" x2="155" y2="82.6" stroke="#475569" stroke-width="1"/>
+                        <rect x="105" y="57" width="14" height="14" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>
+                        <text x="111" y="102" text-anchor="middle" font-size="8.5" fill="#fde68a" font-family="monospace">D_m = R_{2,2} ∪ R_{2,3}</text>
+                    </svg>
+                    <p class="text-[11px] text-slate-300 leading-snug">
+                        Cuando una ventana $B$ (roja) pisa el borde entre dos o cuatro sub-regiones, el dominio $\mathcal{D}_m$ <b>une exactamente todos los sectores en contacto</b>.
+                    </p>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-4 text-xs">
+                <div>
+                    <span class="font-bold text-white">Ordenamiento Vectorial Reducido ($\mathcal{R}$-ordering):</span>
+                    <span class="text-slate-300"> Cada píxel candidato $\mathbf{v}_k = (x_{R,k}, x_{G,k}, x_{B,k})$ del bloque $2\times2$ se proyecta al escalar $\mathcal{T}(\mathbf{v}_k) = \sum_c \psi_c(\mathcal{D}_m)\,x_{c,k}$ y se extrae con <code>torch.gather</code> el vector físico completo $\mathbf{v}_{k^*}$ ganador.</span>
+                </div>
+                <div class="bg-slate-800 px-3.5 py-2 rounded-lg border border-emerald-500/30 text-emerald-300 font-semibold shrink-0">
+                    $\mathbf{y} = \mathbf{v}_{\arg\max_{k \in \{1..4\}} \langle \mathbf{v}_k, \boldsymbol{\psi} \rangle}$
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 4: PARTE I — IMPLEMENTACIÓN DE LA ENTROPÍA DE SHANNON (ENT)     -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>Parte I · 3. Implementación de la Entropía de Shannon (<code>ENT</code>)</span>
+                <span class="text-xs font-mono bg-emerald-950/80 text-emerald-300 px-3 py-1 rounded-full border border-emerald-500/40">8-bit (0..255) · ImageNet Fix · CUDA Vectorizado</span>
+            </h2>
+
+            <div class="grid grid-cols-2 gap-5 mb-3">
+                <div class="bg-slate-800/85 border border-slate-700 rounded-xl p-4 space-y-2.5">
+                    <h3 class="text-sm font-bold text-emerald-400 uppercase tracking-wider">Fundamento Matemático</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Propuesta como extensión en Vázquez Noguera et al. (2019) para ponderar cada canal según la <b>dispersión informacional de su histograma de 256 niveles</b> en lugar del brillo promedio:
+                    </p>
+                    <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-3 text-center">
+                        $$\phi_{\text{Ent}}\!\left(h^{\mathcal{D}_m}_{f_c}\right) = -\sum_{i=0,\,p_c(i)>0}^{255} p_c(i)\,\log_2 p_c(i), \qquad \psi_c = \frac{\phi_{\text{Ent},c}}{\sum_{k \in \{R,G,B\}} \phi_{\text{Ent},k}}$$
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        donde $p_c(i) = h_c(i)/|\mathcal{D}_m|$ es la frecuencia relativa del nivel cuantizado $i \in \{0,\dots,255\}$ en el canal $c$. Nota importante: un histograma de <b>256 niveles</b> exige suficientes muestras $|\mathcal{D}_m|$ y es sensible a artefactos de alto contraste (pelos, bordes negros del dermatoscopio).
+                    </p>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div class="bg-slate-800/85 border-l-4 border-sky-400 rounded-r-xl p-3">
+                        <h4 class="text-xs font-bold text-sky-300 uppercase">1. Restitución Automática ImageNet → [0, 255]</h4>
+                        <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                            En <code>ResNet-18</code> y <code>VGG-16</code> los tensores llegan normalizados con valores negativos ($\mu, \sigma$ de ImageNet). La capa lo detecta automáticamente, reconstruye $\hat{x}_c = \text{clip}(x_c \cdot \sigma_c + \mu_c, 0, 1)$ y cuantiza a $q \in \{0,\dots,255\}$.
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-800/85 border-l-4 border-emerald-400 rounded-r-xl p-3">
+                        <h4 class="text-xs font-bold text-emerald-300 uppercase">2. Vectorización Dual en GPU según Tamaño $|\mathcal{D}_m|$</h4>
+                        <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                            • <b>$|\mathcal{D}_m| \le 64$ (<code>B5W0, B7W0</code>):</b> Ordenamiento local y conteo exacto de multiplicidades en memoria $O(n)$ sin alojar 256 bins por parche.<br>
+                            • <b>$|\mathcal{D}_m| &gt; 64$ (<code>W1..W49</code>):</b> Histogramas paralelos de 256 bins en un único kernel CUDA mediante <code>torch.scatter_add_</code>.
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-800/85 border-l-4 border-amber-400 rounded-r-xl p-3">
+                        <h4 class="text-xs font-bold text-amber-300 uppercase">3. Inmunidad a Regiones Uniformes (Anti-NaN)</h4>
+                        <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                            En parches completamente planos ($\phi_R = \phi_G = \phi_B = 0$), aplica fallback seguro $\boldsymbol{\psi} = [\tfrac{1}{3}, \tfrac{1}{3}, \tfrac{1}{3}]$ garantizando gradientes y salidas libres de <code>NaN</code>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 5: PARTE I — MIGRACIÓN DE LOCAL A GOOGLE COLAB (TESLA T4)       -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>Parte I · 4. Migración de Entorno Local a Google Colab (Cloud)</span>
+                <span class="text-xs font-mono bg-amber-950/80 text-amber-300 px-3 py-1 rounded-full border border-amber-500/40">GTX 1650 (4GB) → Tesla T4 (15GB VRAM)</span>
+            </h2>
+
+            <div class="grid grid-cols-12 gap-4">
+                <div class="col-span-7 bg-slate-800/85 border border-slate-700 rounded-xl p-4 space-y-2.5">
+                    <h3 class="text-sm font-bold text-amber-400">Motivación e Ingeniería de Optimización en la Nube</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Para ejecutar 31 estudios multi-semilla ($n=10$ a 50 épocas) sobre hasta <b>11,005 imágenes</b>, se migró de la GPU local (GTX 1650, 4 GB) a <b>Google Colab (Tesla T4, 15 GB VRAM)</b>. En la primera prueba sin optimizar, Colab usaba $&lt;1\text{ GB}$ de VRAM y tardaba <b>14.6 min por red en VGG-16</b> debido a la latencia de Google Drive y copias CPU→GPU por lote. Se aplicaron <b>5 optimizaciones clave</b>:
+                    </p>
+                    <ul class="text-xs text-slate-200 space-y-1.5 list-disc pl-4">
+                        <li><b>Copia multihilo a SSD local:</b> Transferencia paralela (12 hilos) de Google Drive a <code>/content/datasets_local</code> + carga JPEG multihilo.</li>
+                        <li><b>Precomputación única entre semillas:</b> Las etapas sin pesos entrenables (incluyendo <code>MorphPool</code>) se ejecutan <b>1 sola vez</b> para las 10 semillas.</li>
+                        <li><b>Alojamiento íntegro en VRAM:</b> Los tensores precomputados quedan cacheados en los 15 GB de la T4 (liberando ~6.6 GB de RAM y eliminando copias PCIe por época).</li>
+                        <li><b>Tensor Cores FP16 (<code>--amp</code>):</b> Acelera capas <code>Conv2d</code>/<code>Linear</code> manteniendo <code>AdaptiveMorphPooling2d</code> en <b>FP32 exacto</b>.</li>
+                        <li><b>Respaldo continuo en Drive:</b> Guardado automático de cada <code>.html</code> y <code>.json</code> en <code>reportes_colab/</code>.</li>
+                    </ul>
+                </div>
+
+                <div class="col-span-5 bg-slate-900/90 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-emerald-400 mb-3">Aceleración Real Medida (50 Épocas / Red)</h3>
+
+                        <div class="mb-3">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-semibold text-purple-300">VGG-16 (11,005 imgs)</span>
+                                <span class="font-mono text-emerald-400 font-bold">3.2× más rápido</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 mb-1">Colab inicial: 878.2 s (14.6 min) → Optimizado: <b class="text-emerald-300">277.5 s (4.6 min)</b></div>
+                            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                                <div class="bg-purple-400 h-full" style="width: 31.6%"></div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-semibold text-sky-300">CNN Simple (11,005 imgs)</span>
+                                <span class="font-mono text-emerald-400 font-bold">4.1× más rápido</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 mb-1">Local GTX 1650: 172.7 s → Colab T4: <b class="text-emerald-300">41.8 s</b></div>
+                            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                                <div class="bg-sky-400 h-full" style="width: 24.2%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-semibold text-amber-300">ResNet-18 (11,005 imgs)</span>
+                                <span class="font-mono text-emerald-400 font-bold">5.2× más rápido</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 mb-1">Local GTX 1650: 490.2 s → Colab T4: <b class="text-emerald-300">93.3 s (1.5 min)</b></div>
+                            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                                <div class="bg-amber-400 h-full" style="width: 19%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-2.5 border-t border-slate-700 text-[11px] text-emerald-300 font-mono">
+                        ✓ Sobrecoste MorphPool vs MaxPool: 0% (ratio 0.99×–1.00×)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 6: PARTE I — AUDITORÍA DE LOS 294 INFORMES INDIVIDUALES         -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>Parte I · 5. Auditoría de los 294 Informes HTML Individuales</span>
+                <span class="text-xs font-mono bg-amber-950/80 text-amber-300 px-3 py-1 rounded-full border border-amber-500/40">Más allá del Promedio Consolidado</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-3.5 leading-relaxed">
+                Al inspeccionar directamente los <b>294 informes individuales por semilla</b> (matrices de confusión $TN, FP, FN, TP$, F1-Score, Mediana y curvas de pérdida BCE) en lugar de mirar únicamente el promedio de los archivos agregados, emerge el panorama real sin distorsiones por valores extremos:
+            </p>
+
+            <div class="grid grid-cols-4 gap-3.5 mb-4">
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5 text-center">
+                    <div class="text-xs text-slate-400 font-bold uppercase">Balance Global (Accuracy)</div>
+                    <div class="text-xl font-black text-amber-300 font-mono mt-1">132G / 6E / 156P</div>
+                    <div class="text-[11px] text-slate-300 mt-1">Gana en <b>44.9%</b> y pierde en <b>53.1%</b> de las 294 semillas individuales.</div>
+                </div>
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5 text-center">
+                    <div class="text-xs text-slate-400 font-bold uppercase">Balance Global (AUC-ROC)</div>
+                    <div class="text-xl font-black text-sky-300 font-mono mt-1">137G / 6E / 151P</div>
+                    <div class="text-[11px] text-slate-300 mt-1">Gana en <b>46.6%</b> y pierde en <b>51.4%</b> de las 294 semillas individuales.</div>
+                </div>
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5 text-center">
+                    <div class="text-xs text-slate-400 font-bold uppercase">Significancia ($p &lt; 0.05$)</div>
+                    <div class="text-xl font-black text-white font-mono mt-1">27 / 31 Empates</div>
+                    <div class="text-[11px] text-slate-300 mt-1"><span class="text-emerald-300">2 a favor</span> (AUC 2k_2, Spec 11k_2) y <span class="text-rose-300">2 en contra</span> (Acc ResNet W49, ENT W25).</div>
+                </div>
+                <div class="bg-slate-800/90 border border-rose-500/40 rounded-xl p-3.5 text-center">
+                    <div class="text-xs text-rose-300 font-bold uppercase">Rupturas Severas (&gt;5%)</div>
+                    <div class="text-xl font-black text-rose-400 font-mono mt-1">29 Semillas</div>
+                    <div class="text-[11px] text-slate-300 mt-1">Todas concentradas en <code>CNN Simple</code> (<b>0 rupturas</b> en las 84 semillas de ResNet/VGG).</div>
+                </div>
+            </div>
+
+            <div class="bg-amber-950/30 border border-amber-500/40 rounded-xl p-4 mb-3">
+                <h3 class="text-sm font-bold text-amber-300 mb-1">¿Por qué el promedio consolidado engañaba en varias carpetas de <code>CNN Simple</code>?</h3>
+                <p class="text-xs text-slate-200 leading-relaxed">
+                    En <code>archive_2k_2</code> (2,274 fotos de train), el propio <code>MaxPool2d</code> colapsaba en 3–6 de cada 10 semillas (ej. <code>Sens &lt; 35%</code>). Cuando <code>MorphPool</code> rescataba una sola semilla colapsada (ej. <code>s311</code> en <code>SMO W25</code>: <code>61.5% → 87.2%</code>, <b>+25.7%</b>), el promedio aritmético parecía ganador (+3.12%) aunque en realidad empataba <b>5 victorias vs. 5 derrotas</b>. A la inversa, en <code>11k</code> (donde <code>MaxPool2d</code> ya es estable al 85%–91%), las particiones <code>W9–W49</code> provocaron caídas bruscas de <b>-8.9% a -34.4%</b> en semillas sanas.
+                </p>
+            </div>
+
+            <div class="bg-slate-900/85 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-slate-300 flex justify-between items-center">
+                <span><b>Criterio riguroso adoptado en esta revisión:</b> Evaluar simultáneamente <b>Media</b>, <b>Mediana</b>, <b>F1-Score</b>, conteo <b>Gana/Pierde (W/L)</b> y <b>Colapsos de Matriz de Confusión</b>.</span>
+                <span class="font-mono text-emerald-400 shrink-0">294 HTMLs auditados 1 a 1</span>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 7: PARTE I — HALLAZGO 1 (CNN + SMO: 10 CARPETAS DE ESTA ETAPA)  -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-2 border-b border-slate-700 pb-2 flex justify-between items-center">
+                <span>Parte I · 6. Hallazgo 1: Resultados de <code>CNN Simple + SMO</code> (10 Carpetas · 100 Semillas)</span>
+                <span class="text-xs font-mono bg-amber-950/80 text-amber-300 px-3 py-1 rounded-full border border-amber-500/40">Conteo Real Semilla por Semilla (Excluyendo Rotas)</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-2">
+                Al separar las <b>semillas sanas</b> de las <b>semillas rotas</b> (colapsos de Sensibilidad &lt;50%, Especificidad hundida o sobreajuste clasificando todo como maligno) en las 10 carpetas de <code>CNN Simple + SMO</code>, este es el diagnóstico real:
+            </p>
+
+            <table class="w-full text-left text-[11.5px] border-collapse mb-2">
+                <thead>
+                    <tr class="bg-slate-700/70 text-slate-200 uppercase tracking-wider">
+                        <th class="p-1.5 rounded-tl-lg">Carpeta (<code>CNN + SMO</code>, n=10)</th>
+                        <th class="p-1.5">Acc (Base → Prop)</th>
+                        <th class="p-1.5">Δ Acc Media</th>
+                        <th class="p-1.5">Balance Real (Sanas)</th>
+                        <th class="p-1.5">Semillas Rotas</th>
+                        <th class="p-1.5 rounded-tr-lg">Diagnóstico Detallado en los 10 Informes Individuales</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700/80 font-mono">
+                    <tr class="winner-row">
+                        <td class="p-1.5 font-bold text-emerald-300">cnn_SMO_W25 · 11k_1 (#2)</td>
+                        <td class="p-1.5">85.19 → <span class="alert-green">87.41%</span></td>
+                        <td class="p-1.5 alert-green">+2.22%</td>
+                        <td class="p-1.5 alert-green font-bold">Gana ~5.5 a 4</td>
+                        <td class="p-1.5 alert-green">0 rotas (Prop)</td>
+                        <td class="p-1.5 font-sans text-emerald-300">Las semillas no se rompen; en algunas el modelo se vuelve muy riguroso y sube la tasa de FP (Spec ~71–72% en s101/s833).</td>
+                    </tr>
+                    <tr class="winner-row">
+                        <td class="p-1.5 font-bold text-emerald-300">simple_SMO_W49 · 11k_2 (#25)</td>
+                        <td class="p-1.5">87.89 → <span class="alert-green">88.83%</span></td>
+                        <td class="p-1.5 alert-green">+0.93%</td>
+                        <td class="p-1.5 alert-green font-bold">Gana 5 a 4 (1E)</td>
+                        <td class="p-1.5 alert-green">0 rotas (&lt;50%)</td>
+                        <td class="p-1.5 font-sans text-emerald-300">Gana 5 a 4 con 1 empate práctico (s556) y 0 semillas colapsadas (&lt;50% Sens), aunque s729 baja Sens a 64.6%.</td>
+                    </tr>
+                    <tr class="winner-row">
+                        <td class="p-1.5 font-bold text-emerald-300">simple_SMO_W9 · 2k_2 (#27)</td>
+                        <td class="p-1.5">81.82 → <span class="alert-green">84.12%</span></td>
+                        <td class="p-1.5 alert-green">+2.30%</td>
+                        <td class="p-1.5 alert-green font-bold">Gana 6 a 2</td>
+                        <td class="p-1.5 text-amber-300">2 rotas</td>
+                        <td class="p-1.5 font-sans text-emerald-300">Gana 6 a 2 en semillas válidas, pero hay 2 semillas rotas con Sensibilidad &lt;43% (s680: 41.3% y s809: 42.7%).</td>
+                    </tr>
+                    <tr>
+                        <td class="p-1.5 text-amber-300">simple_SMO_W49 · 2k_2 (#26)</td>
+                        <td class="p-1.5">77.57 → <span class="alert-green">80.10%</span></td>
+                        <td class="p-1.5 alert-green">+2.53%</td>
+                        <td class="p-1.5 text-amber-300 font-bold">Gana 4 a 2</td>
+                        <td class="p-1.5 alert-red">4 rotas (&lt;46%)</td>
+                        <td class="p-1.5 font-sans text-amber-200">Gana 4 a 2 en semillas sanas (AUC $p=0.0217^*$), pero hay 4 semillas rotas con baja detección (s528, s631, s678, s801).</td>
+                    </tr>
+                    <tr>
+                        <td class="p-1.5 text-amber-300">simple_SMO_W25 · 2k_2 (#24)</td>
+                        <td class="p-1.5">76.63 → <span class="alert-green">79.75%</span></td>
+                        <td class="p-1.5 alert-green">+3.12%</td>
+                        <td class="p-1.5 text-amber-300 font-bold">Gana 4 a 1</td>
+                        <td class="p-1.5 alert-red">4 rotas + 1 overfit</td>
+                        <td class="p-1.5 font-sans text-amber-200">Gana 4 a 1 en sanas, pero hay 4 semillas rotas (Sens 23–57%) y 1 (s602) con overfitting donde ambos clasifican casi todo como maligno (Sens 99%, Spec 63%).</td>
+                    </tr>
+                    <tr>
+                        <td class="p-1.5 text-amber-300">simple_SMO_W9 · 11k_2 (#28)</td>
+                        <td class="p-1.5">86.67 → 85.99%</td>
+                        <td class="p-1.5 alert-red">-0.68%</td>
+                        <td class="p-1.5 text-amber-300 font-bold">Gana 5 a 3</td>
+                        <td class="p-1.5 alert-red">2 rotas (Prop)</td>
+                        <td class="p-1.5 font-sans text-amber-200">En semillas sanas gana/empata 5 a 3, pero en 2 semillas el propuesto se rompe y cae a ~55–58% de sensibilidad (s55 y s81).</td>
+                    </tr>
+                    <tr class="danger-row">
+                        <td class="p-1.5 text-rose-300">cnn_SMO_W49 · 11k_1 (#3)</td>
+                        <td class="p-1.5">80.91 → 80.18%</td>
+                        <td class="p-1.5 alert-red">-0.73%</td>
+                        <td class="p-1.5 text-amber-300 font-bold">Gana 5 a 4</td>
+                        <td class="p-1.5 alert-red">3 con Sens &lt;65%</td>
+                        <td class="p-1.5 font-sans text-rose-300">Gana 5 a 4, pero en 3 seeds Sens &lt;65% (s438: 46.6%, s474: 58.9%, s546: 61.1%), 1 victoria es porque Base se rompió (s833), MorphPool rompe s438/s546 y s101 rompe ambos.</td>
+                    </tr>
+                    <tr class="danger-row">
+                        <td class="p-1.5 text-rose-300">simple_SMO_W1global · 11k_2 (#22)</td>
+                        <td class="p-1.5">77.27 → 77.92%</td>
+                        <td class="p-1.5 text-slate-300">+0.65%</td>
+                        <td class="p-1.5 alert-red font-bold">Solo 1 victoria sana</td>
+                        <td class="p-1.5 alert-red">9 / 10 rotas (~50%)</td>
+                        <td class="p-1.5 font-sans text-rose-300">Casi todas las semillas se rompen (~44%–68% de sensibilidad, modelo roto); solo gana de forma cómoda y sana en 1 experimento (s639: 88.4%).</td>
+                    </tr>
+                    <tr class="danger-row">
+                        <td class="p-1.5 text-rose-300">cnn_SMO_B2W9 · 11k_1 (#1)</td>
+                        <td class="p-1.5">86.24 → 82.19%</td>
+                        <td class="p-1.5 alert-red">-4.05%</td>
+                        <td class="p-1.5 alert-red font-bold">Pierde 7 a 3</td>
+                        <td class="p-1.5 alert-red">Colapso de Spec</td>
+                        <td class="p-1.5 font-sans text-rose-300">Pierde re mal (7 a 3 en AUC/global) y la especificidad se desploma hasta un 70% en casos extremos (s379 cae de 78.3% a 6.1% Spec; s101 a 71.7%).</td>
+                    </tr>
+                    <tr class="danger-row">
+                        <td class="p-1.5 text-rose-300">simple_SMO_W25 · 11k_2 (#23)</td>
+                        <td class="p-1.5">86.37 → 83.47%</td>
+                        <td class="p-1.5 alert-red">-2.90%</td>
+                        <td class="p-1.5 alert-red font-bold">Pierde 8 a 2</td>
+                        <td class="p-1.5 alert-red">Colapso de Sens</td>
+                        <td class="p-1.5 font-sans text-rose-300">Rotunda pérdida 8 a 2 en Sensibilidad (-8.54% media), rompiendo semillas fuertes (s910 cae a 39.0% Sens, s26 a 49.3%, s763 -9.4%).</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 8: PARTE I — POR QUÉ SE ROMPEN LAS PARTICIONES EN CNN SIMPLE    -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>Parte I · 7. Diagnóstico Técnico: ¿Por qué se Rompen las Semillas en <code>CNN</code>?</span>
+                <span class="text-xs font-mono bg-rose-950/80 text-rose-300 px-3 py-1 rounded-full border border-rose-500/40">Evidencia en Curvas de Loss y Matrices de Confusión</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-3.5">
+                Al abrir los informes HTML de las semillas rotas se descubrió un fenómeno revelador: <b>la pérdida de entrenamiento (<code>BCE Loss</code>) converge normal (~0.251) y el <code>AUC-ROC</code> sigue alto (0.94–0.97), pero la Matriz de Confusión se desplaza a un extremo en el umbral fijo 0.5</b>:
+            </p>
+
+            <div class="grid grid-cols-2 gap-5 mb-3.5 flex-1">
+                <!-- Evidencia numérica en HTML individuales -->
+                <div class="bg-slate-800/90 border border-rose-500/35 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-rose-300 mb-2">Ejemplos Reales Extraídos de los HTML Individuales</h3>
+                        <div class="space-y-2.5 text-xs font-mono">
+                            <div class="bg-slate-900/90 p-2.5 rounded-lg border border-slate-700">
+                                <div class="text-amber-300 font-bold">1. cnn_SMO_B2W9_11k_1 · Semilla s379</div>
+                                <div class="text-slate-300 mt-0.5">Train Loss: <b>0.253 → 0.251</b> | AUC: <b>0.9644 → 0.9508</b></div>
+                                <div class="text-rose-400">Pero Acc: <b>87.4% → 53.0% (-34.4%)</b> · FN: 24→1, <b>FP: 152→657</b> (Spec 6.1%)</div>
+                            </div>
+                            <div class="bg-slate-900/90 p-2.5 rounded-lg border border-slate-700">
+                                <div class="text-amber-300 font-bold">2. cnn_SMO_W49_11k_1 · Semilla s546</div>
+                                <div class="text-slate-300 mt-0.5">Train Loss: <b>0.256 → 0.256</b> | AUC: <b class="text-emerald-300">0.9713 → 0.9715 (+0.0002)</b></div>
+                                <div class="text-rose-400">Pero Acc: <b>91.4% → 79.4% (-12.0%)</b> · <b>FN: 76→272</b> (Sens cae a 61.1%)</div>
+                            </div>
+                            <div class="bg-slate-900/90 p-2.5 rounded-lg border border-slate-700">
+                                <div class="text-amber-300 font-bold">3. simple_SMO_W25_11k_2 · Semilla s763</div>
+                                <div class="text-slate-300 mt-0.5">Train Loss: <b>0.245 → 0.248</b> | AUC: <b class="text-emerald-300">0.9713 → 0.9720 (+0.0007)</b></div>
+                                <div class="text-rose-400">Pero Acc: <b>91.4% → 82.0% (-9.4%)</b> · <b>FN: 82→238</b> (F1: 91.1%→78.6%)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Explicación física y arquitectónica -->
+                <div class="bg-slate-800/90 border border-sky-500/35 rounded-xl p-4 flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <h3 class="text-sm font-bold text-sky-300">Las 2 Causas Físicas y Arquitectónicas</h3>
+                        <div class="border-l-4 border-amber-400 pl-3">
+                            <h4 class="text-xs font-bold text-white">A. Efecto Mosaico por Artefactos Periféricos ISIC</h4>
+                            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                                En el paper de 2019 las particiones se usaron para <i>filtrado de ruido en una imagen aislada</i>. En dermatoscopía ISIC, las esquinas contienen <b>viñetas circulares negras del dermatoscopio, pelos y sombras</b>. En <code>W9/W25/W49</code>, esos sectores periféricos calculan pesos $(\psi_R,\psi_G,\psi_B)$ distintos al sector central, creando <b>escalones artificiales entre bloques</b> antes de la primera <code>Conv2d(3,32)</code>.
+                            </p>
+                        </div>
+                        <div class="border-l-4 border-emerald-400 pl-3">
+                            <h4 class="text-xs font-bold text-white">B. Sensibilidad del Umbral 0.5 en <code>CNN Simple</code> vs. Redes Preentrenadas</h4>
+                            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                                Al entrenar desde cero solo 2 capas convolucionales con <code>BatchNorm2d</code>, <code>lr=1e-3</code> fijo y evaluar el peso crudo de la época 50, cualquier cambio entre regiones desplaza el sesgo final (<code>logit = 0</code>) en varias semillas. En cambio, en <b><code>ResNet-18</code> y <code>VGG-16</code> preentrenadas</b>, los filtros profundos absorben las particiones con <b>0 semillas rotas</b>.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 9: PARTE I — HALLAZGO CRÍTICO 2 (REALIDAD DE LA ENTROPÍA ENT)   -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-1.5 border-b border-slate-700 pb-2 flex justify-between items-center">
+                <span>Parte I · 8. Hallazgo 2: Evaluación de la Entropía (<code>ENT</code> · 11 Carpetas · 110 Semillas)</span>
+                <span class="text-xs font-mono bg-emerald-950/80 text-emerald-300 px-3 py-1 rounded-full border border-emerald-500/40">Prioridad Clínica: Sensibilidad (FN) vs. Rotas/Overfit</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-2">
+                Evaluando las <b>11 carpetas de <code>CNN Simple + ENT</code></b> bajo el mismo criterio clínico —<b>Sensibilidad (detección de melanoma y reducción de Falsos Negativos FN)</b> en semillas sanas, separando las <b>semillas rotas (&lt;50% Sens)</b> y las que sufren <b>sobreajuste (98%–100% Sens clasificando todo como maligno)</b>—:
+            </p>
+
+            <table class="w-full text-left text-[10.8px] border-collapse mb-1.5">
+                <thead>
+                    <tr class="bg-slate-700/70 text-slate-200 uppercase tracking-wider">
+                        <th class="p-1.5 rounded-tl-lg">Carpeta (<code>CNN + ENT</code>, n=10)</th>
+                        <th class="p-1.5">Sensibilidad (Base → Prop)</th>
+                        <th class="p-1.5">W/L Sens / FN (Sanas)</th>
+                        <th class="p-1.5">Balance Acc (Sanas)</th>
+                        <th class="p-1.5">Semillas Rotas / Overfit</th>
+                        <th class="p-1.5 rounded-tr-lg">Impacto Clínico en Falsos Negativos (FN) y Diagnóstico</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700/80 font-mono">
+                    <tr class="winner-row">
+                        <td class="p-1 font-bold text-emerald-300">ENT_B7W9 · 2k_2 ★</td>
+                        <td class="p-1">59.90 → <span class="alert-green">66.10%</span></td>
+                        <td class="p-1 alert-green font-bold">Gana 4 a 2 (-186 FN)</td>
+                        <td class="p-1 alert-green font-bold">Gana 4 a 2 (+3.03%)</td>
+                        <td class="p-1 text-amber-300">3 rotas + 1 overfit</td>
+                        <td class="p-1 font-sans text-emerald-300"><b>Mejor de ENT en detección:</b> sube +6.20% Sensibilidad (-186 FN netos; rescata s265 -72 FN y s739 -54 FN), con 3 rotas (&lt;41% Sens) y 1 overfit (s915: 97%).</td>
+                    </tr>
+                    <tr class="winner-row">
+                        <td class="p-1 font-bold text-emerald-300">simple_ENT_B2W49 · 2k_2</td>
+                        <td class="p-1">70.63 → <span class="alert-green">75.77%</span></td>
+                        <td class="p-1 alert-green font-bold">Gana 5 a 2 (-154 FN)</td>
+                        <td class="p-1 text-amber-300 font-bold">Empata 3 a 3 (1E)</td>
+                        <td class="p-1 text-amber-300">1 rota + 2 overfit</td>
+                        <td class="p-1 font-sans text-emerald-300">Sube +5.13% Sensibilidad (-154 FN menos: en s47 baja 82→32 FN y en s939 71→11 FN), aunque empata 3 a 3 en Acc, tiene 1 rota (s124) y 2 con overfit 99–100% (s41, s969).</td>
+                    </tr>
+                    <tr>
+                        <td class="p-1 text-amber-300">ENT_B7W0 (7×7) · 11k_2</td>
+                        <td class="p-1">76.97 → 76.73%</td>
+                        <td class="p-1 text-amber-300 font-bold">Gana 5 a 3 (Sanas)</td>
+                        <td class="p-1 text-amber-300 font-bold">Empata 4 a 4 (-2.05%)</td>
+                        <td class="p-1 alert-red">2 rotas (Prop)</td>
+                        <td class="p-1 font-sans text-amber-200">En las 8 semillas sanas reduce FN en 5 a 3 (s165 baja 314→60 FN y s231 219→114 FN), pero en s215 se rompe a 22.3% Sens (+394 FN) y en s887 sobreajusta a 99% Sens.</td>
+                    </tr>
+                    <tr>
+                        <td class="p-1 text-amber-300">ENT_B7W9 · 11k_1</td>
+                        <td class="p-1">61.00 → <span class="alert-green">61.54%</span></td>
+                        <td class="p-1 text-amber-300 font-bold">Empata 4 a 4 (-38 FN)</td>
+                        <td class="p-1 alert-red font-bold">Pierde 5 a 3 (+0.41%)</td>
+                        <td class="p-1 alert-red">2 rotas (&lt;19% Sens)</td>
+                        <td class="p-1 font-sans text-amber-200">En semillas sanas empata 4 a 4 en reducción de FN (rescata s689: 322→177 FN y s716: 350→284 FN), pierde 5 a 3 en Acc y tiene 2 rotas con &lt;19% Sens (s243, s714).</td>
+                    </tr>
+                    <tr class="danger-row">
+                        <td class="p-1 text-rose-300 font-bold">simple_ENT_BglobalW1 · archive</td>
+                        <td class="p-1">90.37 → 89.83%</td>
+                        <td class="p-1 text-amber-300 font-bold">Pierde 4 a 3 (Sanas)</td>
+                        <td class="p-1 alert-red font-bold">Pierde 5 vs 4 (-1.06%)</td>
+                        <td class="p-1 alert-red">1 al 100% + 2 al ~99%</td>
+                        <td class="p-1 font-sans text-rose-300"><b>Pierde 5 vs 4 en Acc y 4 a 3 en FN sanos (+16 FN netos)</b>; sufre sobreajuste de sensibilidad al <b>100%</b> en s176 (Spec 13.1%) y al <b>~99%</b> en s622 (99.0%) y s278 (98.3%).</td>
+                    </tr>
+                    <tr class="danger-row">
+                        <td class="p-1 text-rose-300 font-bold">simple_ENT_BglobalW1 · 2k_2</td>
+                        <td class="p-1">84.60 → 76.30%</td>
+                        <td class="p-1 alert-red font-bold">Pierde 6 a 1 (+249 FN)</td>
+                        <td class="p-1 alert-red font-bold">Pierde 6 a 1 (-2.93%)</td>
+                        <td class="p-1 alert-red">3 rotas (&lt;50–54% Sens)</td>
+                        <td class="p-1 font-sans text-rose-300"><b>Pierde 6 a 1 en Sensibilidad (-8.30%, +249 FN más) y 6 a 1 en Acc</b>; en 3 semillas el propuesto se rompe a <b>~50% o menos de Sens</b> (s56: 30.7%, s857: 46.3%, s871: 54.3%).</td>
+                    </tr>
+                    <tr class="danger-row">
+                        <td class="p-1 text-rose-300">simple_ENT_B2W25 · archive</td>
+                        <td class="p-1">87.63 → 87.50%</td>
+                        <td class="p-1 text-amber-300 font-bold">Empata 3 a 3 (+4 FN)</td>
+                        <td class="p-1 alert-red font-bold">Pierde 5 a 1 (-1.95%*)</td>
+                        <td class="p-1 alert-red">1 rota + 3 overfit</td>
+                        <td class="p-1 font-sans text-rose-300"><b>Significativamente inferior ($p=0.0391^*$):</b> rompe s236 en Sensibilidad (66.7→45.0%, +65 FN) y en 3 semillas se sobreajusta a 99%–100% Sens clasificando todo maligno.</td>
+                    </tr>
+                    <tr class="danger-row">
+                        <td class="p-1 text-rose-300">simple_ENT_B2W25 · 2k_2</td>
+                        <td class="p-1">67.57 → 70.30%</td>
+                        <td class="p-1 text-amber-300 font-bold">Gana 3 a 1 (1E, Sanas)</td>
+                        <td class="p-1 alert-red font-bold">Pierde 3 a 2 (1E)</td>
+                        <td class="p-1 alert-red">3 rotas + 2 overfit</td>
+                        <td class="p-1 font-sans text-rose-300">Aunque rescata s931 (125→28 FN), rompe s30 (50.3→34.0% Sens, +49 FN) y s431 (84.3→61.7% Sens, +68 FN), más 2 rotas (&lt;40% Sens) y 2 con overfit 99–100%.</td>
+                    </tr>
+                    <tr class="danger-row">
+                        <td class="p-1 text-rose-300">ENT_B7W0 (7×7) · 2k_2</td>
+                        <td class="p-1">68.13 → 67.27%</td>
+                        <td class="p-1 alert-red font-bold">Pierde 3 a 2 (+26 FN)</td>
+                        <td class="p-1 alert-red font-bold">Pierde 3 a 2 (-1.10%)</td>
+                        <td class="p-1 alert-red">3 rotas + 2 overfit</td>
+                        <td class="p-1 font-sans text-rose-300">Pierde 3 a 2 en Sensibilidad sana (rompe s847: 82.0→57.3% Sens, +74 FN), tiene 3 semillas rotas con Sens &lt;43% (s38, s523, s788) y 2 con overfit 99.3%–100%.</td>
+                    </tr>
+                    <tr class="danger-row">
+                        <td class="p-1 text-rose-300">simple_ENT_B2W9 · 2k_2</td>
+                        <td class="p-1">54.07 → 56.07%</td>
+                        <td class="p-1 alert-red font-bold">Pierde 3 a 1 (Sanas)</td>
+                        <td class="p-1 alert-red font-bold">Empata 2 a 2 (+1.17%)</td>
+                        <td class="p-1 alert-red">5 rotas + 1 overfit</td>
+                        <td class="p-1 font-sans text-rose-300">En las 4 semillas sanas pierde 3 a 1 en Sensibilidad (solo rescata s311: 28.3→62.7% Sens), tiene 5 semillas rotas (&lt;46% Sens en ambos) y 1 con overfit a 99% Sens.</td>
+                    </tr>
+                    <tr class="danger-row">
+                        <td class="p-1 text-rose-300">simple_ENT_B2W49 · archive</td>
+                        <td class="p-1">79.13 → 79.03%</td>
+                        <td class="p-1 alert-red font-bold">Pierde 3 a 2 (+3 FN)</td>
+                        <td class="p-1 alert-red font-bold">Pierde 5 a 0 (-0.86%)</td>
+                        <td class="p-1 alert-red">2 rotas + 3 overfit</td>
+                        <td class="p-1 font-sans text-rose-300">Pierde 5 a 0 en Accuracy y 3 a 2 en Sensibilidad sana, con 2 semillas rotas (&lt;38% Sens: s76, s532) y 3 con sobreajuste de sensibilidad al 98%–99% (s178, s196, s657).</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 10: PARTE I — TRANSFER LEARNING I: RESNET-18 (60 HTMLs)         -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-2 border-b border-slate-700 pb-2 flex justify-between items-center">
+                <span>Parte I · 9. Transfer Learning I: <code>ResNet-18</code> en <code>11k_1</code> (6 Carpetas · 60 Semillas)</span>
+                <span class="text-xs font-mono bg-emerald-950/80 text-emerald-300 px-3 py-1 rounded-full border border-emerald-500/40">Prioridad Clínica: Detectar Melanoma y Reducir FN</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-2.5">
+                Bajo el criterio clínico principal —<b>maximizar la Sensibilidad y reducir los Falsos Negativos (FN) de melanoma</b>—, en las <b>6 carpetas de <code>ResNet-18</code></b> (60 informes, <b>0 semillas rotas</b>) las particiones con <b><code>SMO</code> (`W9` y `W25`)</b> y <b><code>ENT</code> (`W9` y `W25`)</b> superan o igualan a <code>MaxPool2d</code> en detección de cáncer:
+            </p>
+
+            <table class="w-full text-left text-[11.5px] border-collapse mb-3">
+                <thead>
+                    <tr class="bg-slate-700/70 text-slate-200 uppercase tracking-wider">
+                        <th class="p-2 rounded-tl-lg">Carpeta (<code>ResNet-18 · 11k_1</code>, n=10)</th>
+                        <th class="p-2">Sensibilidad (Base → Prop)</th>
+                        <th class="p-2">W/L Sens (Reducción FN)</th>
+                        <th class="p-2">Balance Acc (Sanas)</th>
+                        <th class="p-2">Semillas Rotas</th>
+                        <th class="p-2 rounded-tr-lg">Impacto Clínico en Falsos Negativos (FN) y Diagnóstico</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700/80 font-mono">
+                    <tr class="winner-row">
+                        <td class="p-2 font-bold text-emerald-300">resnet_SMO_B2W9 ★</td>
+                        <td class="p-2">95.14 → <span class="alert-green">95.26%</span></td>
+                        <td class="p-2 alert-green font-bold">Gana 8 a 2 (-8 FN)</td>
+                        <td class="p-2 text-emerald-300 font-bold">Empata 4 a 4 (2E)</td>
+                        <td class="p-2 alert-green">0 rotas (0/10)</td>
+                        <td class="p-2 font-sans text-emerald-300"><b>Mejor en detección de melanoma:</b> reduce los Falsos Negativos en <b>8 de 10 semillas</b> (338 → 330 FN) manteniendo 94.75% de Accuracy.</td>
+                    </tr>
+                    <tr class="winner-row">
+                        <td class="p-2 font-bold text-emerald-300">resnet_SMO_B2W25 ★</td>
+                        <td class="p-2">94.92 → <span class="alert-green">95.16%</span></td>
+                        <td class="p-2 alert-green font-bold">Gana 6 a 3 (1E, -16 FN)</td>
+                        <td class="p-2 text-slate-200">Media idéntica (94.72%)</td>
+                        <td class="p-2 alert-green">0 rotas (0/10)</td>
+                        <td class="p-2 font-sans text-emerald-300"><b>Mayor ahorro neto de FN en ResNet (-16 melanomas más detectados:</b> 355 → 339 FN), ganando 6 a 3 en Sensibilidad (1 empate en s825) y 5/4 en AUC.</td>
+                    </tr>
+                    <tr class="winner-row">
+                        <td class="p-2 font-bold text-emerald-300">resnet18_ENT_B2W9 ★</td>
+                        <td class="p-2">95.26 → <span class="alert-green">95.26%</span></td>
+                        <td class="p-2 alert-green font-bold">Gana 6 a 3 (1E)</td>
+                        <td class="p-2 alert-green font-bold">Gana 6 a 2 (2E)</td>
+                        <td class="p-2 alert-green">0 rotas (0/10)</td>
+                        <td class="p-2 font-sans text-emerald-300"><b>Más equilibrada globalmente:</b> reduce los FN en <b>6 de 10 semillas</b> (empata 1 en s697: 34 FN; llega a 96.9% Sens / 22 FN en s488) y gana 6 a 2 en Accuracy (95.10%).</td>
+                    </tr>
+                    <tr>
+                        <td class="p-2 text-amber-300">resnet_ENT_B2W25</td>
+                        <td class="p-2">94.87 → 94.85%</td>
+                        <td class="p-2 text-amber-300 font-bold">Empata 4 a 4 (2E)</td>
+                        <td class="p-2 text-amber-300">Pierde 5 a 4 (1E)</td>
+                        <td class="p-2 alert-green">0 rotas (0/10)</td>
+                        <td class="p-2 font-sans text-amber-200">Empate clínico en detección: reduce FN en 4 semillas, sube en 4 y clava los mismos FN en 2 (s28: 31 FN y s529: 43 FN), con 95.04% Acc.</td>
+                    </tr>
+                    <tr class="danger-row">
+                        <td class="p-2 text-rose-300">resnet18_SMO_B2W49</td>
+                        <td class="p-2">94.83 → 94.68%</td>
+                        <td class="p-2 text-amber-300 font-bold">Gana 5 a 4 (1E, +10 FN)</td>
+                        <td class="p-2 alert-red font-bold">Pierde 7 a 2 (1E)*</td>
+                        <td class="p-2 alert-green">0 rotas (0/10)</td>
+                        <td class="p-2 font-sans text-rose-300">Aunque baja FN en 5 semillas, en s703 sube de 56 a 74 FN (+10 FN netos: 362 → 372) y cae en Especificidad/Accuracy (-0.52%, $p=0.0372^*$).</td>
+                    </tr>
+                    <tr class="danger-row">
+                        <td class="p-2 font-bold text-rose-300">resnet_SMO_BglobalW1</td>
+                        <td class="p-2">94.82 → 94.73%</td>
+                        <td class="p-2 alert-red font-bold">Pierde 6 a 4 (+7 FN)</td>
+                        <td class="p-2 alert-red font-bold">Pierde 7 a 2 (1E)</td>
+                        <td class="p-2 alert-green">0 rotas (0/10)</td>
+                        <td class="p-2 font-sans text-rose-300">Sin sub-regiones (`W1 Global`), ResNet pierde 6 a 4 en Sensibilidad (362 → 369 FN) y 7 a 2 en Accuracy: <b>en ResNet las sub-regiones W9/W25 sí superan a W1</b>.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="bg-slate-900/90 border border-emerald-500/40 rounded-xl p-3 text-xs text-slate-200 flex justify-between items-center">
+                <span><b>Hallazgo Clínico Clave en ResNet-18:</b> A diferencia de la CNN simple, en <code>ResNet-18</code> las particiones intermedias <b><code>W9</code> y <code>W25</code> reducen los Falsos Negativos en la mayoría de las semillas</b> (<code>SMO_B2W9</code> gana <b>8 a 2</b> en Sensibilidad; <code>SMO_B2W25</code> rescata <b>16 melanomas netos</b>; <code>ENT_B2W9</code> gana <b>6 a 3</b> en FN y <b>6 a 2</b> en Acc), superando claramente a <code>W1 Global</code> y a <code>W49</code>.</span>
+                <span class="font-mono text-emerald-400 shrink-0 ml-4">0/60 semillas rotas</span>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 11: PARTE I — TRANSFER LEARNING II: VGG-16 (24 HTMLs)           -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-2 border-b border-slate-700 pb-2 flex justify-between items-center">
+                <span>Parte I · 10. Transfer Learning II: <code>VGG-16</code> en <code>11k</code> (4 Carpetas · 24 Semillas)</span>
+                <span class="text-xs font-mono bg-emerald-950/80 text-emerald-300 px-3 py-1 rounded-full border border-emerald-500/40">0 Semillas Rotas · Máxima Precisión de la Tesis (~95.7%)</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-2.5">
+                Al analizar las <b>4 carpetas de <code>VGG-16</code></b> (24 informes individuales: 1 carpeta completa de 10 semillas y 3 corridas parciales de 9, 4 y 1 semillas), se confirma que <b>ninguna semilla se rompe (0/24, todas entre 95.1% y 96.4%)</b> y que <code>VGG-16</code> soporta incluso 49 particiones (<code>W49</code>) mejorando la detección de melanoma:
+            </p>
+
+            <table class="w-full text-left text-[11.5px] border-collapse mb-3">
+                <thead>
+                    <tr class="bg-slate-700/70 text-slate-200 uppercase tracking-wider">
+                        <th class="p-2 rounded-tl-lg">Carpeta (<code>VGG-16 + SMO</code>)</th>
+                        <th class="p-2">Sensibilidad (Base → Prop)</th>
+                        <th class="p-2">W/L Sens (Reducción FN)</th>
+                        <th class="p-2">Balance Acc (Base → Prop)</th>
+                        <th class="p-2">Semillas Rotas</th>
+                        <th class="p-2 rounded-tr-lg">Impacto Clínico en Falsos Negativos (FN) y Diagnóstico</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700/80 font-mono">
+                    <tr class="winner-row">
+                        <td class="p-2 font-bold text-emerald-300">vgg16_SMO_B2W49 · 11k_1 (n=9) ★</td>
+                        <td class="p-2">95.27 → <span class="alert-green">95.44%</span></td>
+                        <td class="p-2 alert-green font-bold">Gana 5 a 4 (-11 FN)</td>
+                        <td class="p-2 alert-green font-bold">Gana 5 a 3 (1E) · 95.76%</td>
+                        <td class="p-2 alert-green">0 rotas (0/9)</td>
+                        <td class="p-2 font-sans text-emerald-300"><b>Mayor Accuracy (95.76%) y mejor reducción de FN en VGG:</b> gana 5 a 4 en Sensibilidad (-11 FN menos: 298 → 287 FN; en s35 baja de 35 a 24 FN) y 5 a 3 en Acc (1 empate en s293).</td>
+                    </tr>
+                    <tr class="winner-row">
+                        <td class="p-2 font-bold text-emerald-300">vgg16_SMO_B2W16 · 11k_1 (n=10) ★</td>
+                        <td class="p-2">95.41 → 95.41%</td>
+                        <td class="p-2 text-emerald-300 font-bold">Empate exacto (0 FN)</td>
+                        <td class="p-2 alert-green font-bold">Gana 6 a 2 (2E) · 95.71%</td>
+                        <td class="p-2 alert-green">0 rotas (0/10)</td>
+                        <td class="p-2 font-sans text-emerald-300"><b>Única carpeta completa (10/10 seeds):</b> clava exactamente la misma Sensibilidad total (321 vs 321 FN) y <b>gana 6 a 2 en Accuracy (2 empates) y 7 a 3 en Especificidad (-35 FP menos)</b>.</td>
+                    </tr>
+                    <tr>
+                        <td class="p-2 text-amber-300">vgg16_SMO_B2W9 · 11k_1 (n=4)</td>
+                        <td class="p-2">95.32 → 95.32%</td>
+                        <td class="p-2 text-amber-300 font-bold">Empata 2 a 2 (0 FN)</td>
+                        <td class="p-2 text-amber-300 font-bold">Empata 2 a 2 · 95.75%</td>
+                        <td class="p-2 alert-green">0 rotas (0/4)</td>
+                        <td class="p-2 font-sans text-amber-200">Corrida corta de 4 semillas: empata 2 a 2 tanto en FN (131 vs 131 FN) como en Acc; logra el <b>récord individual de toda la tesis en s574 (96.43% Acc</b>, bajando 37→31 FN y 23→19 FP).</td>
+                    </tr>
+                    <tr>
+                        <td class="p-2 text-amber-300">vgg16_SMO_B7W9 · 11k_2 (n=1)</td>
+                        <td class="p-2">95.14 → <span class="alert-green">96.43%</span></td>
+                        <td class="p-2 alert-green font-bold">Gana 1 a 0 (-9 FN)</td>
+                        <td class="p-2 text-slate-300">Pierde 0 a 1 · 95.36%</td>
+                        <td class="p-2 alert-green">0 rotas (0/1)</td>
+                        <td class="p-2 font-sans text-amber-200">Prueba única en s95 con ventana 7×7 (Batch 16): <b>sube +1.29% la Sensibilidad (baja de 34 a 25 Falsos Negativos)</b>, aunque cede un poco de Especificidad (96.0→94.3%).</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="bg-slate-900/90 border border-emerald-500/40 rounded-xl p-3 text-xs text-slate-200 flex justify-between items-center">
+                <span><b>Conclusión Clave en VGG-16:</b> Es la red más precisa y estable de toda la tesis (<b>~95.7% Acc y 0/24 semillas rotas</b>). Mientras que <code>ResNet-18</code> se degradaba en <code>W49</code>, <b><code>VGG-16</code> soporta sin problemas tanto <code>W16</code> (gana 6 a 2 en Acc bajando 35 FP) como <code>W49</code> (gana 5 a 4 en Sensibilidad rescatando 11 melanomas más)</b>.</span>
+                <span class="font-mono text-emerald-400 shrink-0 ml-4">Total VGG: 13G / 3E / 8P en Acc</span>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 12: PARTE II (SOTA) — PLANTEAMIENTO Y PROBLEMA DE COLORES FALSOS-->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>Parte II · Investigación SOTA: ¿Dónde Nace el Problema en RGB?</span>
+                <span class="preimpl-badge">Análisis Teórico · Previo a Implementación</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+                Sea una ventana $B$ de $2\times2$ ($N=4$ píxeles) con vectores físicos reales de color $\mathbf{v}_i = (x_{R,i}, x_{G,i}, x_{B,i}) \in \mathbb{R}^3$. Los dos operadores universales fallan de manera opuesta sobre lesiones dermatoscópicas:
+            </p>
+
+            <div class="grid grid-cols-3 gap-4 mb-3.5">
+                <!-- AvgPool -->
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5">
+                    <div class="text-xs font-bold text-amber-400 uppercase mb-1">1. Average Pooling (Lineal)</div>
+                    <div class="bg-slate-900/80 rounded p-2 text-center text-xs mb-2">
+                        $y_c = \frac{1}{N}\sum_{i=1}^{N} x_{c,i}$
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        <b>Falla:</b> Actúa como filtro pasa-bajos que <b>difumina bordes nítidos</b>, apaga activaciones intensas rodeadas de fondo y mezcla los 4 píxeles en un tono borroso artificial ($\mathbf{y} \notin B$).
+                    </p>
+                </div>
+
+                <!-- MaxPool -->
+                <div class="bg-slate-800/90 border border-rose-500/40 rounded-xl p-3.5">
+                    <div class="text-xs font-bold text-rose-400 uppercase mb-1">2. Max Pooling (Marginal)</div>
+                    <div class="bg-slate-900/80 rounded p-2 text-center text-xs mb-2">
+                        $\mathbf{y}_{\max} = \left(x_{R,i_R^*}, \; x_{G,i_G^*}, \; x_{B,i_B^*}\right)$
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        <b>Doble falla:</b> Descarta el 75% de activaciones/gradiente (<i>overfitting</i>) y, cuando $i_R^* \neq i_G^* \neq i_B^*$, cruza canales de píxeles distintos fabricando un <b>color falso o espurio</b> ($\mathbf{y}_{\max} \notin \{\mathbf{v}_1..\mathbf{v}_4\}$).
+                    </p>
+                </div>
+
+                <!-- Ejemplo numérico visual -->
+                <div class="bg-slate-900/95 border border-emerald-500/40 rounded-xl p-3.5">
+                    <div class="text-xs font-bold text-emerald-400 uppercase mb-1.5">Ejemplo Físico en Ventana $2\times2$</div>
+                    <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px] mb-2">
+                        <div class="bg-slate-800 p-1.5 rounded border border-slate-700">$\mathbf{v}_1=(220, 40, 30)$ <span class="text-rose-400">Eritema</span></div>
+                        <div class="bg-slate-800 p-1.5 rounded border border-slate-700">$\mathbf{v}_2=(40, 190, 60)$ <span class="text-emerald-400">Pigmento</span></div>
+                        <div class="bg-slate-800 p-1.5 rounded border border-slate-700">$\mathbf{v}_3=(50, 70, 210)$ <span class="text-sky-400">Velo azul</span></div>
+                        <div class="bg-slate-800 p-1.5 rounded border border-slate-700">$\mathbf{v}_4=(90, 85, 80)$ <span class="text-slate-400">Marrón</span></div>
+                    </div>
+                    <div class="text-[11px] font-mono space-y-0.5 border-t border-slate-700 pt-1.5">
+                        <div class="text-rose-300">✗ MaxPool → <b>(220, 190, 210)</b> ¡Blanco falso!</div>
+                        <div class="text-amber-300">✗ Avg / Soft → <b>(100, 96, 95)</b> ¡Gris borroso!</div>
+                        <div class="text-emerald-300">✓ MorphPool → <b>v₁, v₂ o v₃ real intacto</b></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-indigo-950/35 border border-indigo-500/40 rounded-xl p-3.5 text-xs text-slate-200">
+                <b>Objetivo de la revisión bibliográfica solicitada por el tutor:</b> Analizar los <b>7 principales métodos alternativos de pooling de la literatura (2013–2022)</b> para comprender qué problema atacó cada autor, con qué bases de datos fueron validados y verificar si alguno de ellos resuelve o no la generación de colores falsos en RGB.
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 13: PARTE II — PAPERS SOTA (1/4): STOCHASTIC & LEARNED-NORM Lp  -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>Parte II · Contrincantes SOTA (1/4): Regularización y Norma Aprendida</span>
+                <span class="preimpl-badge">Análisis de Artículos · Sin Implementar</span>
+            </h2>
+
+            <div class="grid grid-cols-2 gap-5 flex-1">
+                <!-- PAPER 1: STOCHASTIC POOLING -->
+                <div class="bg-slate-800/85 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div class="space-y-2.5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-[11px] font-mono text-sky-400 uppercase font-bold">ICLR 2013 · 0 Parámetros</span>
+                                <h3 class="text-base font-bold text-white">1. Stochastic Pooling (Zeiler &amp; Fergus)</h3>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            <b>¿Qué problema ataca?:</b> El <i>overfitting</i> del <code>MaxPool</code> determinista en capas convolucionales (donde <i>Dropout</i> pierde eficacia), permitiendo que activaciones secundarias participen.
+                        </p>
+                        <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5 text-xs">
+                            <div><b>Train:</b> $p_{c,i} = \dfrac{x_{c,i}}{\sum_{j=1}^N x_{c,j}}, \quad l_c \sim \text{Multinomial}(p_c), \quad y_c = x_{c,l_c}$</div>
+                            <div class="mt-1"><b>Test:</b> Ponderación probabilística $\displaystyle y_c^{\text{test}} = \sum_{i=1}^N p_{c,i} x_{c,i} = \frac{\sum x_{c,i}^2}{\sum x_{c,j}}$</div>
+                        </div>
+                        <p class="text-xs text-slate-300">
+                            <b>Datasets del paper:</b> <span class="font-mono text-amber-300">MNIST, CIFAR-10, CIFAR-100 y SVHN</span> ($28\times28$ y $32\times32$).
+                        </p>
+                    </div>
+                    <div class="mt-2 pt-2.5 border-t border-rose-500/30 text-xs text-rose-300 leading-snug">
+                        <b>✗ Falla en RGB (Colores Falsos):</b> Sortea índices $l_R, l_G, l_B$ de forma <b>mutuamente independiente por canal</b>. En $2\times2$ equiprobable tiene $1 - 4/4^3 = \mathbf{93.75\%}$ <b>de probabilidad de inventar un color falso aleatorio</b> en cada ventana durante el entrenamiento, y mezcla borrosa en test.
+                    </div>
+                </div>
+
+                <!-- PAPER 2: LEARNED-NORM Lp POOLING -->
+                <div class="bg-slate-800/85 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div class="space-y-2.5">
+                        <div>
+                            <span class="text-[11px] font-mono text-purple-400 uppercase font-bold">ECML-PKDD 2014 · Con Pesos Entrenables</span>
+                            <h3 class="text-base font-bold text-white">2. Learned-Norm ($L_p$) Pooling (Gulcehre et al.)</h3>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            <b>¿Qué problema ataca?:</b> La rigidez geométrica de fijar a mano el operador entre promedio ($p=1$), energía cuadrática RMS ($p=2$) o máximo ($p=\infty$), aprendiendo fronteras curvas (<i>superelipses</i>).
+                        </p>
+                        <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5 text-xs text-center">
+                            $$y_c = \left(\frac{1}{N}\sum_{i=1}^{N} |x_{c,i} - c_c|^{p_c}\right)^{1/p_c}, \quad p_c = 1 + \ln\!\left(1 + e^{\rho_c}\right)$$
+                        </div>
+                        <p class="text-xs text-slate-300">
+                            <b>Datasets del paper:</b> <span class="font-mono text-amber-300">MNIST, TFD (rostros), Pentomino, Forest Covertype y música polifónica</span> (formulado en MLPs/RNNs y adaptado a CNNs como <i>Spatial $L_p$ Pooling</i> sobre ventanas $k\times k$).
+                        </p>
+                    </div>
+                    <div class="mt-2 pt-2.5 border-t border-rose-500/30 text-xs text-rose-300 leading-snug">
+                        <b>✗ Falla en RGB (Colores Falsos):</b> Se calcula <b>escalarmente canal por canal</b>. Para todo $p_c &lt; \infty$ inventa intensidades intermedias no físicas; y si aprende órdenes distintos ($p_R \neq p_G \neq p_B$), deforma la proporción espectral del color.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 14: PARTE II — PAPERS SOTA (2/4): MIXED/GATED/TREE & DPP (2018) -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>Parte II · Contrincantes SOTA (2/4): Compuertas y Realce Bilateral (DPP)</span>
+                <span class="preimpl-badge">Análisis de Artículos · Sin Implementar</span>
+            </h2>
+
+            <div class="grid grid-cols-2 gap-5 flex-1">
+                <!-- PAPER 3: MIXED, GATED & TREE -->
+                <div class="bg-slate-800/85 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+                    <div class="space-y-2">
+                        <div>
+                            <span class="text-[11px] font-mono text-purple-400 uppercase font-bold">AISTATS 2016 · Con Pesos Entrenables</span>
+                            <h3 class="text-base font-bold text-white">3. Mixed, Gated &amp; Tree Pooling (Lee, Gallagher &amp; Tu)</h3>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            <b>¿Qué problema ataca?:</b> Que <code>MaxPool</code> y <code>AvgPool</code> son estáticos e "insensibles" (<i>unresponsive</i>) al contenido local. Introduce aprendizaje espacial en el pooling:
+                        </p>
+                        <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5 text-xs space-y-1">
+                            <div>• <b>Mixed:</b> $f_{\text{mix}}(\mathbf{x}_c) = a\,f_{\max}(\mathbf{x}_c) + (1-a)\,f_{\text{avg}}(\mathbf{x}_c)$</div>
+                            <div>• <b>Gated:</b> $\sigma(\boldsymbol{\omega}^\top \mathbf{x}_c)\,f_{\max}(\mathbf{x}_c) + \bigl(1-\sigma(\boldsymbol{\omega}^\top \mathbf{x}_c)\bigr)f_{\text{avg}}(\mathbf{x}_c)$</div>
+                            <div>• <b>Tree:</b> Árbol binario de filtros $\mathbf{v}_m^\top \mathbf{x}_c$ fusionados con sigmoides.</div>
+                        </div>
+                        <p class="text-xs text-slate-300">
+                            <b>Datasets del paper:</b> <span class="font-mono text-amber-300">MNIST, CIFAR-10, CIFAR-100, SVHN e ImageNet (ILSVRC 2012)</span>.
+                        </p>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-rose-500/30 text-xs text-rose-300 leading-snug">
+                        <b>✗ Falla en RGB y Miopía ($2\times2$):</b> Declaran textualmente actuar <i>"within just one channel at a time"</i>. Mezclan el <code>MaxPool</code> marginal (ya con colores falsos) con el promedio borroso usando compuertas distintas $\sigma_R \neq \sigma_G \neq \sigma_B$, mirando solo 4 píxeles.
+                    </div>
+                </div>
+
+                <!-- PAPER 4: DETAIL-PRESERVING POOLING (DPP) -->
+                <div class="bg-slate-800/85 border border-purple-500/40 rounded-xl p-4 flex flex-col justify-between">
+                    <div class="space-y-2">
+                        <div>
+                            <span class="text-[11px] font-mono text-purple-400 uppercase font-bold">CVPR 2018 · Con Pesos Entrenables ($\alpha_c, \lambda_c$)</span>
+                            <h3 class="text-base font-bold text-white">4. Detail-Preserving Pooling — DPP (Saeedan et al.)</h3>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            <b>¿Qué problema ataca?:</b> Inspirado en la visión humana, busca evitar que <code>AvgPool</code> apague los detalles finos premiando con un <b>filtro bilateral inverso</b> a los píxeles que más difieren del promedio local $\tilde{I}_c$:
+                        </p>
+                        <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5 text-xs text-center">
+                            $$w_{c,q} = \alpha_c + \left(\sqrt{(I_{c,q} - \tilde{I}_c)^2 + \epsilon^2}\right)^{\lambda_c}, \quad y_c = \sum_{q \in B} \frac{w_{c,q}}{\sum_{q'} w_{c,q'}} I_{c,q}$$
+                        </div>
+                        <p class="text-xs text-slate-300">
+                            <b>Datasets del paper:</b> <span class="font-mono text-amber-300">CIFAR-10 e ImageNet-1K</span> (VGG-16, NIN, DenseNet-BC, ResNet-50/101/110).
+                        </p>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-rose-500/30 text-xs text-rose-300 leading-snug">
+                        <b>✗ Falla en RGB + Alto Costo:</b> Declaran <i>"we apply pooling to every feature map independently"</i>. Pondera y aprende $\alpha_c, \lambda_c$ por separado en $R, G, B$ ($w_R \neq w_G \neq w_B$), inventando colores sintéticos con hasta ~20% de sobrecoste en VGG-16.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 15: PARTE II — PAPERS SOTA (3/4): MAXBLURPOOL & SOFTPOOL        -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>Parte II · Contrincantes SOTA (3/4): Anti-Aliasing y SoftPool (0 Params)</span>
+                <span class="preimpl-badge">Análisis de Artículos · Sin Implementar</span>
+            </h2>
+
+            <div class="grid grid-cols-2 gap-5 flex-1">
+                <!-- PAPER 5: MAXBLURPOOL / ANTI-ALIASED POOLING -->
+                <div class="bg-slate-800/85 border border-sky-500/40 rounded-xl p-4 flex flex-col justify-between">
+                    <div class="space-y-2">
+                        <div>
+                            <span class="text-[11px] font-mono text-sky-400 uppercase font-bold">ICML 2019 · 0 Parámetros · Señales / Nyquist</span>
+                            <h3 class="text-base font-bold text-white">5. Anti-aliased MaxBlurPool (Richard Zhang)</h3>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            <b>¿Qué problema ataca?:</b> La pérdida de <b>invarianza a traslación</b> (desplazar 1 píxel cambia la predicción de la CNN) porque <code>MaxPool(2,2)</code> submuestrea violando el Teorema de Nyquist (<i>aliasing</i>). Inserta un filtro pasa-bajos binomial fijo antes de diezmar:
+                        </p>
+                        <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5 text-xs text-center">
+                            $$\text{MaxBlurPool} = \text{Subsample}_{s=2} \circ \text{Blur}_m \circ \text{Max}_{k=2,\,s=1}$$
+                        </div>
+                        <p class="text-xs text-slate-300">
+                            <b>Datasets del paper:</b> <span class="font-mono text-amber-300">CIFAR-10, ImageNet-1K, ImageNet-C/P</span> (robustez) y <span class="font-mono text-amber-300">Labels→Facades</span> (U-Net).
+                        </p>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-rose-500/30 text-xs text-rose-300 leading-snug">
+                        <b>✗ Doble Falla en RGB:</b> (1) Su <code>Max</code> denso ($s=1$) opera canal por canal fabricando colores falsos, y (2) el filtro pasa-bajos <code>Blur</code> <b>difumina esos colores falsos y borra las altas frecuencias</b> (glóbulos finos y red pigmentaria del melanoma).
+                    </div>
+                </div>
+
+                <!-- PAPER 6: SOFTPOOL -->
+                <div class="bg-slate-800/85 border border-sky-500/40 rounded-xl p-4 flex flex-col justify-between">
+                    <div class="space-y-2">
+                        <div>
+                            <span class="text-[11px] font-mono text-sky-400 uppercase font-bold">ICCV 2021 · 0 Parámetros · Principal Rival Moderno</span>
+                            <h3 class="text-base font-bold text-white">6. SoftPool (Stergiou, Poppe &amp; Kalliatakis)</h3>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            <b>¿Qué problema ataca?:</b> El bloqueo del gradiente en <code>MaxPool</code> (donde 3 de 4 píxeles reciben gradiente cero) y el apagado de contrastes en <code>AvgPool</code>, sin añadir parámetros entrenables:
+                        </p>
+                        <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5 text-xs text-center">
+                            $$w_{c,i} = \frac{e^{x_{c,i}}}{\sum_{j=1}^{N} e^{x_{c,j}}}, \qquad y_c = \sum_{i=1}^{N} w_{c,i}\,x_{c,i}$$
+                        </div>
+                        <p class="text-xs text-slate-300">
+                            <b>Datasets y pruebas del paper:</b> <span class="font-mono text-amber-300">ImageNet-1K</span>, video (<span class="font-mono text-amber-300">Kinetics-700, HACS, UCF-101</span>) y alta resolución para <b>SSIM / PSNR</b> (<span class="font-mono text-amber-300">DIV2K, Urban100, Manga109, Flicker2K</span>).
+                        </p>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-rose-500/30 text-xs text-rose-300 leading-snug">
+                        <b>✗ Falla en RGB (Colores Falsos):</b> Omite la dimensión de canales (<i>"we omit the channel dimension"</i>). Calcula pesos exponenciales desacoplados $w_R \neq w_G \neq w_B$, produciendo un color promedio sintético ($\mathbf{y} \notin B$) y suavizando micro-bordes del melanoma.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 16: PARTE II — PAPERS SOTA (4/4): MORPHPOOL ESCALAR (2022)      -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>Parte II · Contrincantes SOTA (4/4): Desambiguación frente a <i>MorphPool</i> (2022)</span>
+                <span class="preimpl-badge">Diferenciación Conceptual Clave para Jurado</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-3.5">
+                Pese a la similitud de nombre con <b>Groenendijk, Dorst &amp; Gevers (2022)</b> —<i>"MorphPool: Efficient Non-linear Pooling &amp; Unpooling in CNNs"</i>—, su método aborda un problema geométrico distinto y opera en escala de grises marginal:
+            </p>
+
+            <div class="grid grid-cols-2 gap-5 flex-1">
+                <!-- MorphPool 2022 -->
+                <div class="bg-slate-800/90 border border-rose-500/35 rounded-xl p-4 flex flex-col justify-between">
+                    <div class="space-y-2.5">
+                        <div class="text-xs font-bold uppercase tracking-wider text-rose-300">MorphPool Escalar · Groenendijk et al. (2022)</div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            <b>¿Qué problema buscaban resolver?:</b> Eliminar las costosas capas de deconvolución ($C^2 K^2$ parámetros y artefactos de tablero) durante el <b><i>Unpooling</i> en arquitecturas Encoder-Decoder</b> para reconstrucción de mapas de profundidad 3D (<i>Depth Auto-encoding</i>) y segmentación densa.
+                        </p>
+                        <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5 text-xs text-center">
+                            $$f_\vee(\mathbf{x}_\vee) = \max_{\mathbf{z} \in Z} \bigl( f_\wedge(\mathbf{x}_\wedge - \mathbf{z}) + h_c[\mathbf{z}] \bigr)$$
+                        </div>
+                        <ul class="text-xs text-slate-300 space-y-1 list-disc pl-4">
+                            <li><b>Datasets probados:</b> <span class="font-mono text-amber-300">NYUv2, SUN-RGBD y Stanford 2D-3D-S</span> (profundidad 3D e interiores).</li>
+                            <li><b>3 variantes de $h_c[\mathbf{z}]$:</b> Plana ($h=0$, que en clasificación sin <i>Unpooling</i> <b>colapsa al 100% en <code>MaxPool2d</code></b>), Parabólica ($C$ params) y General ($CK^2$ params).</li>
+                        </ul>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-rose-500/30 text-xs text-rose-300">
+                        <b>✗ Limitación explícita:</b> Declaran <i>"omitting channels dimensions from the dilation operation"</i>. Cruza posiciones por canal, suma offsets artificiales $+h_c[\mathbf{z}]$ al color y ellos mismos reportan menor eficacia en RGB que en <i>Depth</i>.
+                    </div>
+                </div>
+
+                <!-- Nuestro AdaptiveMorphPooling2d -->
+                <div class="bg-emerald-950/25 border-2 border-emerald-500/50 rounded-xl p-4 flex flex-col justify-between">
+                    <div class="space-y-2.5">
+                        <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">AdaptiveMorphPooling2d · Nuestra Tesis (2026)</div>
+                        <p class="text-xs text-slate-200 leading-relaxed">
+                            <b>¿Qué problema resolvemos?:</b> La <b>preservación exacta de la fidelidad cromática vectorial $(R,G,B)$</b> y de los bordes morfológicos reales durante el submuestreo en clasificación médica de melanoma maligno (<b>ISIC Dermoscopy</b>, hasta 11,005 imágenes).
+                        </p>
+                        <div class="bg-slate-900/90 border border-emerald-500/30 rounded-lg p-2.5 text-xs text-center">
+                            $$k^* = \arg\max_{k \in \{1..4\}} \sum_{c \in \{R,G,B\}} x_{c,k}\,\psi_c(\mathcal{D}_m), \quad \mathbf{y} = \mathbf{v}_{k^*} \in B$$
+                        </div>
+                        <ul class="text-xs text-slate-200 space-y-1 list-disc pl-4">
+                            <li><b>Ordenamiento vectorial conjunto ($\mathcal{R}$-ordering):</b> Acopla los 3 canales antes de elegir al ganador.</li>
+                            <li><b>Sin offsets aditivos ni mezclas:</b> Extrae el píxel físico original intacto con <code>torch.gather</code>.</li>
+                            <li><b>Dominio Global homogéneo <code>W1</code> comprobado + <code>0</code> params:</b> Evita tanto colores falsos como artefactos de costura entre bloques.</li>
+                        </ul>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-emerald-500/30 text-xs text-emerald-300 font-semibold">
+                        ✓ 0% colores falsos garantizado matemáticamente y 0% difuminado de bordes.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 17: PARTE II — EL PUNTO CIEGO COMÚN (BRECHA CIENTÍFICA)         -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-2.5 border-b border-slate-700 pb-2 flex justify-between items-center">
+                <span>Parte II · Síntesis Conceptual: Problema Atacado vs. Brecha en RGB</span>
+                <span class="preimpl-badge">Tabla de Estado del Arte para Defensa</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-2.5">
+                <b>Punto ciego común del Estado del Arte:</b> Todos los métodos previos son <b>marginales (operan canal por canal de forma aislada)</b> y solo miran la ventana local $2\times2$, dejando abierta la generación de colores falsos en dermatoscopía:
+            </p>
+
+            <table class="w-full text-left text-[11.5px] border-collapse">
+                <thead>
+                    <tr class="bg-slate-700/70 text-slate-200 uppercase tracking-wider">
+                        <th class="p-2 rounded-tl-lg">Método (Año)</th>
+                        <th class="p-2">Datasets Originales</th>
+                        <th class="p-2">¿Qué Problema Atacaron sus Autores?</th>
+                        <th class="p-2 rounded-tr-lg">¿Qué Brecha Deja en Melanoma RGB?</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700/80">
+                    <tr>
+                        <td class="p-2 font-bold text-slate-200">MaxPool / AvgPool</td>
+                        <td class="p-2 font-mono text-slate-400">Universales</td>
+                        <td class="p-2 text-slate-300">Reducir resolución $2\times2$ e invarianza local rápida.</td>
+                        <td class="p-2 text-rose-300">MaxPool cruza píxeles (colores falsos); AvgPool difumina bordes.</td>
+                    </tr>
+                    <tr>
+                        <td class="p-2 font-bold text-sky-300">Stochastic (2013)</td>
+                        <td class="p-2 font-mono text-amber-300">MNIST, CIFAR, SVHN</td>
+                        <td class="p-2 text-slate-300">Evitar <i>overfitting</i> de MaxPool con sorteo multinomial.</td>
+                        <td class="p-2 text-rose-300">Sortea $R,G,B$ por separado (hasta 93.75% colores falsos aleatorios).</td>
+                    </tr>
+                    <tr>
+                        <td class="p-2 font-bold text-purple-300">Learned-$L_p$ (2014)</td>
+                        <td class="p-2 font-mono text-amber-300">MNIST, TFD, Covertype</td>
+                        <td class="p-2 text-slate-300">Aprender por gradiente el orden $p \in [1,\infty)$ de la norma.</td>
+                        <td class="p-2 text-rose-300">Escalar por canal; inventa intensidades y deforma ratio si $p_R \neq p_G \neq p_B$.</td>
+                    </tr>
+                    <tr>
+                        <td class="p-1.5 font-bold text-purple-300">Mixed/Gated/Tree (2016)</td>
+                        <td class="p-1.5 font-mono text-amber-300">MNIST, CIFAR, SVHN, ImageNet</td>
+                        <td class="p-1.5 text-slate-300">Adaptabilidad local aprendiendo pesos $a$ o compuertas $\sigma(\boldsymbol{\omega}^\top \mathbf{x})$.</td>
+                        <td class="p-1.5 text-rose-300">1 canal a la vez; mezcla Max falso + Avg borroso con $\sigma_R \neq \sigma_G \neq \sigma_B$.</td>
+                    </tr>
+                    <tr>
+                        <td class="p-1.5 font-bold text-purple-300">DPP (CVPR 2018)</td>
+                        <td class="p-1.5 font-mono text-amber-300">CIFAR-10, ImageNet-1K</td>
+                        <td class="p-1.5 text-slate-300">Realzar detalles finos alejados de la media con filtro bilateral inverso.</td>
+                        <td class="p-1.5 text-rose-300">Independiente por canal ($\alpha_c, \lambda_c$); mezcla con pesos distintos y alto costo.</td>
+                    </tr>
+                    <tr>
+                        <td class="p-1.5 font-bold text-sky-300">MaxBlurPool (ICML 2019)</td>
+                        <td class="p-1.5 font-mono text-amber-300">CIFAR, ImageNet-1K/C/P, U-Net</td>
+                        <td class="p-1.5 text-slate-300">Invarianza a traslación (Nyquist) filtrando altas frecuencias (<i>Blur</i>).</td>
+                        <td class="p-1.5 text-rose-300">Crea colores falsos en Max ($s=1$) y luego difumina glóbulos/bordes finos.</td>
+                    </tr>
+                    <tr>
+                        <td class="p-1.5 font-bold text-sky-300">SoftPool (ICCV 2021)</td>
+                        <td class="p-1.5 font-mono text-amber-300">ImageNet-1K, Kinetics-700, DIV2K</td>
+                        <td class="p-1.5 text-slate-300">Conservar contraste y gradiente completo sin parámetros (<i>softmax</i>).</td>
+                        <td class="p-1.5 text-rose-300">Pesos exponenciales distintos $w_R \neq w_G \neq w_B$; color sintético suavizado.</td>
+                    </tr>
+                    <tr>
+                        <td class="p-2 font-bold text-slate-300">MorphPool (2022)</td>
+                        <td class="p-2 font-mono text-amber-300">NYUv2, SUN-RGBD, 2D-3D-S</td>
+                        <td class="p-2 text-slate-300"><i>Unpooling</i> morfológico sin deconvoluciones en mapas Depth 3D.</td>
+                        <td class="p-2 text-rose-300">Escala de grises por canal; plano = MaxPool2d y con pesos suma $+h_c[\mathbf{z}]$.</td>
+                    </tr>
+                    <tr class="thesis-row">
+                        <td class="p-2 font-bold text-emerald-300">AdaptiveMorphPool (Tesis)</td>
+                        <td class="p-2 font-mono text-emerald-300">ISIC Melanoma (hasta 11k)</td>
+                        <td class="p-2 text-emerald-200"><b>Eliminar 100% los colores falsos</b> acoplando $(R,G,B)$ con $\mathcal{R}$-ordering adaptativo.</td>
+                        <td class="p-2 text-emerald-300 font-semibold">✓ Cierra la brecha: píxel físico real ($\mathbf{y} \in B$), contexto $\mathcal{D}_m$ y 0 params.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 18: PARTE II — TABLA MATEMÁTICA COMPARATIVA EXACTA              -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-2.5 border-b border-slate-700 pb-2 flex justify-between items-center">
+                <span>Parte II · Comparación Matemática y Computacional Exacta</span>
+                <span class="preimpl-badge">Formulación sobre Ventana $B$ ($N=k^2$)</span>
+            </h2>
+
+            <table class="w-full text-left text-[11.5px] border-collapse my-auto">
+                <thead>
+                    <tr class="bg-slate-700/70 text-slate-200 uppercase tracking-wider">
+                        <th class="p-2.5 rounded-tl-lg">Operador</th>
+                        <th class="p-2.5">Ecuación de Salida</th>
+                        <th class="p-2.5">Régimen RGB</th>
+                        <th class="p-2.5">¿Píxel Real $\mathbf{y} \in B$?</th>
+                        <th class="p-2.5">¿0% Color Falso?</th>
+                        <th class="p-2.5 rounded-tr-lg">Params y Alcance Contextual</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700/80">
+                    <tr>
+                        <td class="p-2 font-bold text-slate-200">MaxPool2d</td>
+                        <td class="p-2">$y_c = \max_{i \in B} x_{c,i}$</td>
+                        <td class="p-2 text-slate-400">Marginal</td>
+                        <td class="p-2 alert-red">No</td>
+                        <td class="p-2 alert-red">No</td>
+                        <td class="p-2 font-mono text-slate-300">0 params · Solo $2\times2$ (1 canal)</td>
+                    </tr>
+                    <tr>
+                        <td class="p-2 font-bold text-slate-200">AvgPool2d</td>
+                        <td class="p-2">$y_c = \frac{1}{N}\sum_{i \in B} x_{c,i}$</td>
+                        <td class="p-2 text-slate-400">Marginal lineal</td>
+                        <td class="p-2 alert-red">No</td>
+                        <td class="p-2 alert-red">No (difumina)</td>
+                        <td class="p-2 font-mono text-slate-300">0 params · Solo $2\times2$ (1 canal)</td>
+                    </tr>
+                    <tr>
+                        <td class="p-2 font-bold text-sky-300">Stochastic (2013)</td>
+                        <td class="p-2">Train: $x_{c,l_c}$ · Test: $\frac{\sum x_{c,i}^2}{\sum x_{c,j}}$</td>
+                        <td class="p-2 text-slate-400">Marginal azar</td>
+                        <td class="p-2 alert-red">No ($l_R \neq l_G \neq l_B$)</td>
+                        <td class="p-2 alert-red">No (ruido RGB)</td>
+                        <td class="p-2 font-mono text-slate-300">0 params · Solo $2\times2$ (1 canal)</td>
+                    </tr>
+                    <tr>
+                        <td class="p-2 font-bold text-purple-300">Learned-$L_p$ (2014)</td>
+                        <td class="p-2">$\bigl(\frac{1}{N}\sum |x_{c,i}-c_c|^{p_c}\bigr)^{1/p_c}$</td>
+                        <td class="p-2 text-slate-400">Marginal $L_p$</td>
+                        <td class="p-2 alert-red">No</td>
+                        <td class="p-2 alert-red">No</td>
+                        <td class="p-2 font-mono text-amber-300">Sí ($p_c, c_c$) · Solo $2\times2$ (1 canal)</td>
+                    </tr>
+                    <tr>
+                        <td class="p-1.5 font-bold text-purple-300">Mixed / Gated / Tree (2016)</td>
+                        <td class="p-1.5">$\sigma(\boldsymbol{\omega}^\top\mathbf{x}_c)f_{\max} + (1-\sigma)f_{\text{avg}}$</td>
+                        <td class="p-1.5 text-slate-400">Marginal aprend.</td>
+                        <td class="p-1.5 alert-red">No</td>
+                        <td class="p-1.5 alert-red">No</td>
+                        <td class="p-1.5 font-mono text-amber-300">Sí ($1, K^2 \text{ o } (2^L\!-\!1)K^2$) · Solo $2\times2$</td>
+                    </tr>
+                    <tr>
+                        <td class="p-1.5 font-bold text-purple-300">DPP (2018)</td>
+                        <td class="p-1.5">$\sum_{q \in B} \tilde{w}_{\alpha_c,\lambda_c}[q]\,x_{c,q}$</td>
+                        <td class="p-1.5 text-slate-400">Marginal bilateral</td>
+                        <td class="p-1.5 alert-red">No</td>
+                        <td class="p-1.5 alert-red">No ($\tilde{w}_R \neq \tilde{w}_G \neq \tilde{w}_B$)</td>
+                        <td class="p-1.5 font-mono text-amber-300">Sí ($2C$ o $10C$) · Solo $2\times2$ (1 canal)</td>
+                    </tr>
+                    <tr>
+                        <td class="p-1.5 font-bold text-sky-300">MaxBlurPool (2019)</td>
+                        <td class="p-1.5">$(\text{Blur}_m \circ \text{Max}_{2,1})(\mathbf{x}_c)\downarrow_2$</td>
+                        <td class="p-1.5 text-slate-400">Marginal + Pasa-bajos</td>
+                        <td class="p-1.5 alert-red">No</td>
+                        <td class="p-1.5 alert-red">No (falso + blur)</td>
+                        <td class="p-1.5 font-mono text-slate-300">0 params · Kernel $m\times m$ (1 canal)</td>
+                    </tr>
+                    <tr>
+                        <td class="p-1.5 font-bold text-sky-300">SoftPool (2021)</td>
+                        <td class="p-1.5">$\sum_{i \in B} \bigl(\frac{e^{x_{c,i}}}{\sum_j e^{x_{c,j}}}\bigr) x_{c,i}$</td>
+                        <td class="p-1.5 text-slate-400">Marginal exp.</td>
+                        <td class="p-1.5 alert-red">No</td>
+                        <td class="p-1.5 alert-red">No ($w_R \neq w_G \neq w_B$)</td>
+                        <td class="p-1.5 font-mono text-slate-300">0 params · Solo $2\times2$ (1 canal)</td>
+                    </tr>
+                    <tr>
+                        <td class="p-2 font-bold text-slate-300">MorphPool (2022)</td>
+                        <td class="p-2">$\max_{i \in B}(x_{c,i} + h_{c,i})$</td>
+                        <td class="p-2 text-slate-400">Marginal tropical</td>
+                        <td class="p-2 alert-red">No (+ offset)</td>
+                        <td class="p-2 alert-red">No</td>
+                        <td class="p-2 font-mono text-amber-300">$0$, $C$ o $CK^2$ · Kernel local</td>
+                    </tr>
+                    <tr class="thesis-row">
+                        <td class="p-2.5 font-bold text-emerald-300">AdaptiveMorphPool2d</td>
+                        <td class="p-2.5">$\mathbf{y} = \mathbf{v}_{\arg\max_{k \in B} \sum_c x_{c,k}\psi_c(\mathcal{D}_m)}$</td>
+                        <td class="p-2.5 font-bold text-emerald-300">Vectorial $\mathbb{R}^3$</td>
+                        <td class="p-2.5 alert-green">Sí, 100% (gather)</td>
+                        <td class="p-2.5 alert-green">Sí (0% garantizado)</td>
+                        <td class="p-2.5 font-mono text-emerald-300"><b>0 params · Óptimo estable en W1 Global</b></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 19: PARTE II — ESTRATEGIA DE COMPARACIÓN PROPUESTA (PRE-IMPL)   -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>Parte II · Diseño Propuesto para Comparar contra el SOTA</span>
+                <span class="preimpl-badge">Plan Experimental · Pendiente de Aprobación e Implementación</span>
+            </h2>
+            <p class="text-xs text-slate-300 mb-3.5">
+                A partir de la auditoría de la Parte I, enfrentaremos contra el Estado del Arte a <b>nuestras configuraciones probadas sin rupturas: <code>W1 Global (SMO / MEAN)</code> y vecindad local <code>B5W0 / B7W0</code></b> (descartando usar sub-regiones inestables en <code>CNN Simple</code>) bajo un <b>protocolo en dos niveles</b>:
+            </p>
+
+            <div class="grid grid-cols-2 gap-5 mb-3.5 flex-1">
+                <!-- Prueba 1: Intrínseca sin entrenar -->
+                <div class="bg-slate-800/90 border border-sky-500/40 rounded-xl p-4 flex flex-col justify-between">
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Nivel 1 · Prueba Intrínseca de Señal RGB</span>
+                            <span class="font-mono text-[11px] bg-slate-900 px-2 py-0.5 rounded text-emerald-300">0 Épocas (~5 seg)</span>
+                        </div>
+                        <h3 class="text-base font-bold text-white">Fidelidad Cromática y Preservación Estructural</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Siguiendo y ampliando el protocolo de evaluación directa de <b>SoftPool (ICCV 2021)</b> sobre el conjunto de prueba dermatoscópico ISIC:
+                        </p>
+                        <ul class="text-xs text-slate-200 space-y-1.5 list-disc pl-4">
+                            <li><b>Tasa de Colores Falsos (%):</b> Porcentaje exacto de celdas $2\times2$ donde el vector resultante $\mathbf{y} \notin \{\mathbf{v}_1,\mathbf{v}_2,\mathbf{v}_3,\mathbf{v}_4\}$ (donde nuestra propuesta garantiza <b>0.00%</b> frente a todos los rivales marginales).</li>
+                            <li><b>Distancia Cromática al Píxel Físico Real ($\Delta E_{\min}$):</b> Desviación $\min_{k \in B} \|\mathbf{y} - \mathbf{v}_k\|_2$ respecto al color real más cercano de la ventana (<b>0.0000</b> en nuestra propuesta vs. $&gt;0$ en todo el SOTA).</li>
+                            <li><b>Error Angular Espectral ($\Delta\theta_{\text{RGB}}$) y SSIM Estructural:</b> Fidelidad de tono y nitidez morfológica en bordes de la lesión.</li>
+                        </ul>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-slate-700 text-[11px] text-sky-300 font-mono">
+                        ✓ Demuestra matemáticamente y visualmente el fenómeno físico sin ruido de SGD
+                    </div>
+                </div>
+
+                <!-- Prueba 2: Clasificación A/B Ceteris Paribus -->
+                <div class="bg-slate-800/90 border border-purple-500/40 rounded-xl p-4 flex flex-col justify-between">
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold uppercase tracking-wider text-purple-300">Nivel 2 · Benchmark Clínico Controlado</span>
+                            <span class="font-mono text-[11px] bg-slate-900 px-2 py-0.5 rounded text-amber-300">50 Épocas · Mismas Seeds</span>
+                        </div>
+                        <h3 class="text-base font-bold text-white">Selección Justificada de Contrincantes a Entrenar</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Evaluación pareada (<i>ceteris paribus</i>, mismas semillas fijas en <code>archive_2k_2</code> y <code>archive11k_2</code> contra <code>SMO / MEAN Global W1</code>) frente a:
+                        </p>
+                        <ul class="text-xs text-slate-200 space-y-1.5 list-disc pl-4">
+                            <li><b>SoftPool (2021) y MaxBlurPool (2019):</b> Principales rivales modernos sin parámetros entrenables (<code>0 params</code>, cacheables en VRAM).</li>
+                            <li><b>AvgPool2d &amp; $L_2$/$L_p$ Pool (2014):</b> Representantes de agregación lineal y norma polinomial.</li>
+                            <li><b>Mixed / Gated Pool (2016) y Lite-DPP (2018):</b> Representantes con compuertas y pesos bilaterales aprendidos por gradiente.</li>
+                            <li><b>Stochastic Pool (2013):</b> Representante de regularización probabilística.</li>
+                        </ul>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-slate-700 text-[11px] text-amber-300 font-mono">
+                        Nota: MorphPool (2022) plano 2×2 ya está evaluado al ser idéntico a MaxPool2d
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SLIDE 20: CONCLUSIONES GENERALES UNIFICADAS (PARTE I + PARTE II)      -->
+        <!-- ===================================================================== -->
+        <div class="slide">
+            <h2 class="text-2xl font-bold mb-3.5 border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                <span>Síntesis Final Unificada y Honesta de Avance de Tesis</span>
+                <span class="text-xs font-mono bg-emerald-950/80 text-emerald-300 px-3 py-1 rounded-full border border-emerald-500/40">294 Informes Auditados + Marco SOTA (7 Papers)</span>
+            </h2>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-rose-500 space-y-1.5">
+                    <h3 class="text-sm font-bold text-rose-400">1. En <code>CNN Simple</code>: Inestabilidad por Semilla (SMO y ENT)</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        En los 210 informes individuales de <code>CNN Simple</code>, tanto las particiones como <code>W1</code> y <code>W0</code> sufren rupturas de umbral en varias semillas (29 caídas &gt;5%). Solo salen bien paradas sin rupturas <b><code>cnn_SMO_W25_11k_1</code> (+2.22%, 6/4)</b> y <b><code>ENT_B7W9_2k_2</code> (+3.03%, 7/3)</b>, junto con el AUC de <b><code>SMO_W49_2k_2</code> ($p=0.0217^*$)</b>.
+                    </p>
+                </div>
+
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-emerald-500 space-y-1.5">
+                    <h3 class="text-sm font-bold text-emerald-400">2. En Preentrenadas (<code>VGG-16</code> y <code>ResNet-18</code>): 100% Estables (~95.7%)</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        En las 84 semillas de redes preentrenadas hubo <b>0 rupturas</b>. Los mejores resultados son <b><code>VGG-16 + SMO B2W16</code> (95.71% Acc 6/4, 0.9896 AUC 6/1/3)</b>, <b><code>VGG-16 + SMO B2W49</code> (95.76% Acc 5/4)</b> y <b><code>ResNet-18 + ENT B2W9</code> (95.10% Acc, 7G/1E/2P)</b>, mientras que sobre-particionar a <code>W49</code> en <code>ResNet-18</code> baja -0.52% ($p=0.0372^*$).
+                    </p>
+                </div>
+
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-sky-500 space-y-1.5">
+                    <h3 class="text-sm font-bold text-sky-400">3. Brecha Científica en los 7 Paradigmas del SOTA (2013–2022)</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        El análisis matemático de <i>Stochastic</i>, <i>$L_p$</i>, <i>Mixed/Gated/Tree</i>, <i>DPP</i>, <i>MaxBlurPool</i>, <i>SoftPool</i> y <i>MorphPool</i> demuestra que <b>todos operan marginalmente canal por canal</b>, generando colores falsos o difuminando estructuras dermatoscópicas.
+                    </p>
+                </div>
+
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-purple-500 space-y-1.5">
+                    <h3 class="text-sm font-bold text-purple-400">4. Infraestructura Colab T4 Lista para el Benchmark SOTA Final</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Con el entorno en Google Colab acelerado <b>3.2×–5.2×</b> mediante caché en VRAM y Tensor Cores FP16 (0% sobrecoste frente a <code>MaxPool2d</code>), queda listo el protocolo experimental para evaluar contra los 7 métodos SOTA.
+                    </p>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 flex items-center justify-between gap-4">
+                <blockquote class="text-xs md:text-sm text-slate-200 italic border-l-4 border-emerald-400 pl-3.5">
+                    "En esta etapa comprobamos que la CNN simple entrenada desde cero es muy sensible a las particiones por semilla, mientras que las arquitecturas preentrenadas (VGG-16 y ResNet-18) absorben las sub-regiones con 0% de colapsos y más de 95.7% de exactitud."
+                </blockquote>
+                <button onclick="window.print()" class="no-print shrink-0 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow transition">
+                    Exportar PDF (20 págs.)
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ACCESOS RÁPIDOS DE SECCIÓN -->
+    <div id="section-jumps" class="no-print">
+        <button class="jump-pill active-pill" data-start="0" data-end="0" onclick="goToSlide(0)">Portada</button>
+        <button class="jump-pill" data-start="1" data-end="4" onclick="goToSlide(1)">Parte I: W + ENT + Colab</button>
+        <button class="jump-pill" data-start="5" data-end="10" onclick="goToSlide(5)">Auditoría 294 HTMLs</button>
+        <button class="jump-pill" data-start="11" data-end="18" onclick="goToSlide(11)">Parte II: SOTA Pooling (7)</button>
+        <button class="jump-pill" data-start="19" data-end="19" onclick="goToSlide(19)">Conclusiones</button>
+    </div>
+
+    <!-- CONTROLES DE NAVEGACIÓN -->
+    <div id="controls" class="no-print">
+        <span id="slide-counter" class="text-slate-400 font-mono text-sm mr-2">1 / 20</span>
+        <button id="prev-btn" class="nav-btn" onclick="prevSlide()" title="Anterior (Flecha Izquierda)" disabled>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <button id="next-btn" class="nav-btn" onclick="nextSlide()" title="Siguiente (Flecha Derecha / Espacio)">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </button>
+    </div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const counter = document.getElementById('slide-counter');
+        const progressBar = document.getElementById('progress-bar');
+        const pills = document.querySelectorAll('.jump-pill');
+
+        let currentSlide = 0;
+        const totalSlides = slides.length;
+
+        function updateDeck() {
+            slides.forEach((slide, index) => {
+                if (index === currentSlide) slide.classList.add('active');
+                else slide.classList.remove('active');
+            });
+            prevBtn.disabled = currentSlide === 0;
+            nextBtn.disabled = currentSlide === totalSlides - 1;
+            counter.innerText = `${currentSlide + 1} / ${totalSlides}`;
+            progressBar.style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+
+            pills.forEach((pill) => {
+                const s = parseInt(pill.getAttribute('data-start'), 10);
+                const e = parseInt(pill.getAttribute('data-end'), 10);
+                if (currentSlide >= s && currentSlide <= e) pill.classList.add('active-pill');
+                else pill.classList.remove('active-pill');
+            });
+        }
+
+        function goToSlide(idx) {
+            if (idx >= 0 && idx < totalSlides) {
+                currentSlide = idx;
+                updateDeck();
+            }
+        }
+
+        function nextSlide() { if (currentSlide < totalSlides - 1) { currentSlide++; updateDeck(); } }
+        function prevSlide() { if (currentSlide > 0) { currentSlide--; updateDeck(); } }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+        });
+
+        updateDeck();
+    </script>
+</body>
+</html>

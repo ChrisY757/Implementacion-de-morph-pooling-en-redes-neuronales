@@ -137,7 +137,9 @@ def aggregate_report(results, output_path="reporte_agregado_semillas.html", conf
         """)
 
     model_title = config.get("model", "simple").upper()
-    pool_title = f"{config.get('pool', 'max').upper()} vs Morph"
+    pool_raw = str(config.get("pool", "max")).lower()
+    pool_label_short = "SoftPool (ICCV 2021)" if pool_raw == "soft" else pool_raw.upper()
+    pool_title = f"{pool_label_short} vs Morph"
     metric_name = config.get("metric", "SMO")
     stat_win = config.get("stat_window", "2")
     partition_name = config.get("partition", "W0")
@@ -212,7 +214,7 @@ def aggregate_report(results, output_path="reporte_agregado_semillas.html", conf
                 <thead>
                     <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold text-xs uppercase tracking-wider">
                         <th class="py-3 px-4">Métrica</th>
-                        <th class="py-3 px-4">Baseline (Media ± Std)</th>
+                        <th class="py-3 px-4">Baseline {pool_label_short} (Media ± Std)</th>
                         <th class="py-3 px-4 text-indigo-900 bg-indigo-50/50">Propuesto MorphPool (Media ± Std)</th>
                         <th class="py-3 px-4">Δ Medio</th>
                         <th class="py-3 px-4">Δ Std</th>

@@ -1,0 +1,456 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+% ============================================================================
+% PAQUETES ESTÁNDAR (Compatibles con Overleaf, TeX Live y MiKTeX)
+% ============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodequoting]{babel}
+\usepackage{amsmath,amssymb,amsfonts,amsthm,mathtools}
+\usepackage[margin=1.65cm,top=1.9cm,bottom=1.9cm,columnsep=0.65cm]{geometry}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{caption}
+\usepackage[colorlinks=true,linkcolor=blue!70!black,urlcolor=blue!70!black,citecolor=teal!70!black]{hyperref}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+
+% Entornos formales para teoremas, definiciones y síntesis de diapositivas
+\newtheorem{definition}{Definición}
+\newtheorem{proposition}{Proposición}
+\newtheorem{remark}{Síntesis para Diapositiva}
+
+% Colores institucionales y de apoyo visual
+\definecolor{gain}{RGB}{6,95,70}
+\definecolor{alert}{RGB}{185,28,28}
+\definecolor{slate}{RGB}{51,65,85}
+
+% ============================================================================
+% METADATOS DEL DOCUMENTO
+% ============================================================================
+\title{\vspace{-0.6cm}\textbf{Análisis Teórico Comparativo de Operadores de \emph{Pooling} en el Estado del Arte frente al Submuestreo Morfológico Adaptativo Vectorial (\texttt{AdaptiveMorphPooling2d})}\\[0.22cm]
+\large \textit{Documento de Contexto Teórico, Problemas Atacados por Cada Paradigma y Fundamento para Presentación de Tesis}}
+
+\author{
+\textbf{Christian Yegros}$^{1}$ \quad y \quad \textbf{Prof. Dr. José Luis Vázquez Noguera}$^{1}$ (Tutor)\\[0.15cm]
+\small $^{1}$Facultad Politécnica, Universidad Nacional de Asunción (FP-UNA), San Lorenzo, Paraguay\\
+\small \texttt{Marco Teórico Comparativo del Estado del Arte (SOTA) en Pooling para CNNs}
+}
+
+\date{Noviembre 2026}
+
+\begin{document}
+
+\twocolumn[
+  \begin{@twocolumnfalse}
+    \maketitle
+    \vspace{-0.4cm}
+    \begin{abstract}
+      \noindent Este documento presenta un análisis teórico exhaustivo y autocontenido de los siete paradigmas representativos del Estado del Arte (\emph{State of the Art}, SOTA) para el submuestreo espacial (\emph{pooling}) en Redes Neuronales Convolucionales (CNN), contrastándolos rigurosamente contra la capa propuesta en esta tesis: \textbf{\texttt{AdaptiveMorphPooling2d}} (basada en el marco de ordenamiento morfológico vectorial adaptativo de Vázquez Noguera et al., \emph{IEEE Access}, 2019). Se examinan de forma individual: (1) \textbf{\emph{Stochastic Pooling}} (Zeiler \& Fergus, ICLR 2013), (2) \textbf{\emph{Learned-Norm ($L_p$) Pooling}} (Gulcehre et al., ECML-PKDD 2014), (3) \textbf{\emph{Mixed, Gated \& Tree Pooling}} (Lee, Gallagher \& Tu, AISTATS 2016), (4) \textbf{\emph{Detail-Preserving Pooling (DPP)}} (Saeedan et al., CVPR 2018), (5) \textbf{\emph{Anti-aliased MaxBlurPool}} (Zhang, ICML 2019), (6) \textbf{\emph{SoftPool}} (Stergiou, Poppe \& Kalliatakis, ICCV 2021) y (7) \textbf{\emph{MorphPool}} escalar (Groenendijk, Dorst \& Gevers, 2022). Para cada método se explica cuál es el \textbf{problema específico que sus autores buscaron resolver}, su formulación matemática exacta y por qué, a pesar de sus avances en visión generalista, \textbf{todos ellos operan bajo un régimen marginal (canal por canal) o de mezcla/filtrado pasa-bajos}, siendo incapaces de evitar la síntesis de \textbf{colores falsos o espurios} cuando submuestrean imágenes dermatoscópicas tricromáticas RGB. Esta revisión establece la brecha científica exacta que justifica la tesis y sintetiza los argumentos centrales para su defensa en diapositivas.
+      \vspace{0.2cm}\\
+      \textbf{\textit{Palabras Clave---}} Estado del arte en pooling, Colores falsos, Ordenamiento vectorial reducido ($\mathcal{R}$-ordering), Morfología matemática en color, Stochastic Pooling, $L_p$ Pooling, Gated Pooling, DPP, BlurPool, SoftPool, MorphPool, Melanoma.
+    \end{abstract}
+    \vspace{0.35cm}
+    \hrule
+    \vspace{0.45cm}
+  \end{@twocolumnfalse}
+]
+
+% ============================================================================
+\section{Planteamiento Base: ¿Qué hace una capa de \emph{Pooling} y dónde nace el problema?}
+% ============================================================================
+
+En una Red Neuronal Convolucional (CNN), las capas de submuestreo (\emph{pooling}) cumplen dos funciones esenciales: (i) reducir la resolución espacial ($H \times W \to H_{\text{out}} \times W_{\text{out}}$) para disminuir el costo computacional y ampliar el campo receptivo de las capas posteriores, y (ii) otorgar invarianza local frente a pequeñas traslaciones o deformaciones geométricas.
+
+Considérese una ventana espacial local $B$ de tamaño $k \times k$ (típicamente $2 \times 2$ con paso $2$, conteniendo $N = k^2 = 4$ píxeles) sobre una imagen o mapa tricromático $\mathbf{x} \in \mathbb{R}^{3 \times H \times W}$. Cada posición $i \in \{1, \dots, N\}$ dentro de la ventana $B$ alberga un vector físico de color real:
+\begin{equation}
+  \mathbf{v}_i = \left( x_{R,i}, \; x_{G,i}, \; x_{B,i} \right) \in \mathbb{R}^3.
+\end{equation}
+
+Los dos operadores clásicos universales presentan fallas opuestas:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{\texttt{Average Pooling} (Promedio):} Calcula $y_c = \frac{1}{N}\sum_{i=1}^{N} x_{c,i}$ en cada canal $c \in \{R,G,B\}$. \emph{Problema:} Actúa como un filtro pasa-bajos que difumina los bordes nítidos, atenúa las activaciones altas cuando están rodeadas de valores bajos y mezcla los colores de la ventana en un tono promedio borroso.
+  \item \textbf{\texttt{Max Pooling} (Máximo marginal):} Calcula $y_c = \max_{i \in \{1..N\}} x_{c,i}$ de manera independiente en cada canal. \emph{Problema doble:} (1) En aprendizaje profundo general, descarta el $75\%$ de las activaciones de una ventana $2\times2$ (y su gradiente), tendiendo al sobreajuste (\emph{overfitting}); y (2) en imágenes en color RGB, elige el máximo del canal Rojo en el píxel $i_R^*$, el del Verde en $i_G^*$ y el del Azul en $i_B^*$. Cuando $i_R^* \neq i_G^* \neq i_B^*$, ensambla una tupla artificial:
+  \begin{equation}
+    \mathbf{y}_{\text{max}} = \left( x_{R, i_R^*}, \; x_{G, i_G^*}, \; x_{B, i_B^*} \right) \notin \{\mathbf{v}_1, \dots, \mathbf{v}_N\},
+  \end{equation}
+  generando un \textbf{color falso o espurio} inexistente en la lesión física.
+\end{itemize}
+
+A partir de las limitaciones de \texttt{MaxPool} y \texttt{AvgPool}, la literatura del Estado del Arte (SOTA) desarrolló distintos métodos. A continuación se analiza qué problema atacó cada uno de los siete artículos evaluados y por qué ninguno resolvió el problema cromático vectorial.
+
+% ============================================================================
+\section{Análisis Individual de los Siete Métodos del Estado del Arte}
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+\subsection{Stochastic Pooling (Zeiler \& Fergus, ICLR 2013)~\cite{zeiler2013stochastic}}
+% ----------------------------------------------------------------------------
+
+\textbf{1. ¿Qué problema busca resolver?}
+Zeiler y Fergus atacan el \textbf{sobreajuste (\emph{overfitting}) del \texttt{Max Pooling} determinista} en redes convolucionales profundas. Observaron que \texttt{MaxPool} siempre selecciona únicamente la activación más fuerte de cada ventana, ignorando por completo las activaciones secundarias y haciendo que las capas posteriores memoricen el conjunto de entrenamiento. Asimismo, notaron que la técnica clásica de regularización \emph{Dropout} funciona bien en capas densas pero pierde eficacia en capas convolucionales.
+
+\textbf{2. ¿Cómo lo resuelve teóricamente?}
+Sustituye la selección determinista del máximo por un \textbf{proceso aleatorio (estocástico)} libre de hiperparámetros que actúa en dos fases distintas:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Durante el entrenamiento:} Normaliza las activaciones no negativas ($x_{c,i} \ge 0$) dentro de la ventana del canal $c$ para formar una distribución de probabilidad multinomial:
+  \begin{equation}
+    p_{c,i} = \frac{x_{c,i}}{\sum_{j=1}^{N} x_{c,j}}, \qquad \text{y sortea } l_c \sim \text{Multinomial}(p_{c,1}, \dots, p_{c,N}),
+  \end{equation}
+  asignando como salida $y_c^{\text{train}} = x_{c, l_c}$. De este modo, las activaciones fuertes tienen mayor probabilidad de ser elegidas, pero las activaciones intermedias también participan en distintas épocas, simulando deformaciones elásticas locales de la imagen.
+  \item \textbf{Durante la evaluación (Test):} Como tirar un dado en producción introduciría ruido aleatorio en el diagnóstico, en inferencia emplea una \textbf{ponderación probabilística} (\emph{Probabilistic Weighting}, equivalente a promediar exponencialmente modelos):
+  \begin{equation}
+    y_c^{\text{test}} = \sum_{i=1}^{N} p_{c,i} \, x_{c,i} = \frac{\sum_{i=1}^{N} x_{c,i}^2}{\sum_{j=1}^{N} x_{c,j}}.
+  \end{equation}
+\end{itemize}
+
+\textbf{3. Limitación frente a nuestra tesis (Colores Falsos):}
+Los autores especifican que \emph{las muestras de cada región y de cada canal se sortean de manera mutuamente independiente}. En consecuencia, sobre una imagen RGB:
+\begin{itemize}[leftmargin=*,nosep]
+  \item En \textbf{entrenamiento}, el canal $R$ sortea al azar el píxel $l_R$, el canal $G$ sortea $l_G$ y el canal $B$ sortea $l_B$. En una ventana $2\times2$ con probabilidades equilibradas, existe hasta un $1 - \frac{4}{4^3} = \mathbf{93.75\%}$ \textbf{de probabilidad de fabricar un color falso aleatorio} en cada ventana y en cada época.
+  \item En \textbf{test}, la suma ponderada cuadrática mezcla los 4 píxeles por canal, difuminando los bordes y sintetizando colores intermedios artificiales.
+\end{itemize}
+
+\begin{remark}
+  \textbf{Stochastic Pooling (2013):} Resuelve el \emph{overfitting} de \texttt{MaxPool} sorteando activaciones al azar durante el entrenamiento. \textbf{No tiene pesos entrenables}, pero destruye la fidelidad cromática en RGB al sortear posiciones espaciales distintas en $R$, $G$ y $B$ (ruido de colores falsos).
+\end{remark}
+
+% ----------------------------------------------------------------------------
+\subsection{Learned-Norm ($L_p$) Pooling (Gulcehre, Cho, Pascanu \& Bengio, 2014)~\cite{gulcehre2014learned}}
+% ----------------------------------------------------------------------------
+
+\textbf{1. ¿Qué problema busca resolver?}
+Gulcehre et al.\ atacan la \textbf{rigidez geométrica de fijar de antemano el operador de agregación} (ya sea como promedio lineal $L_1$, energía cuadrática $L_2$ o máximo $L_\infty$). Argumentan que las unidades lineales rectificadas (ReLU) o \emph{Maxout} solo pueden particionar el espacio de entrada mediante hiperplanos lineales a trozos, requiriendo muchas neuronas para aproximar fronteras de decisión curvas. además, sostienen que el orden óptimo de agregación varía de un conjunto de datos a otro y de una capa/unidad a otra.
+
+\textbf{2. ¿Cómo lo resuelve teóricamente?}
+Generaliza el submuestreo mediante una \textbf{norma $L_p$ normalizada cuyo orden $p \ge 1$ es un parámetro entrenable} por retropropagación del gradiente:
+\begin{equation}
+  y_c = \left( \frac{1}{N} \sum_{i=1}^{N} |x_{c,i} - c_c|^{p_c} \right)^{\frac{1}{p_c}}, \qquad \text{con } p_c = 1 + \ln\!\left(1 + e^{\rho_c}\right).
+\end{equation}
+La reparametrización mediante $\rho_c \in \mathbb{R}$ garantiza matemáticamente que $p_c > 1$ para que la función conserve la desigualdad triangular de una norma métrica convexa (definiendo fronteras con forma de \emph{superelipse}). Esta única ecuación unifica tres operadores clásicos como casos particulares:
+\begin{itemize}[leftmargin=*,nosep]
+  \item Si $p_c \to 1$ (con señales no negativas y centro $c_c=0$): se reduce exactamente a \textbf{\texttt{Average Pooling}}.
+  \item Si $p_c = 2$: se reduce a \textbf{\texttt{RMS / $L_2$ Pooling}} (raíz cuadrática media).
+  \item Si $p_c \to \infty$: converge exactamente a \textbf{\texttt{Max Pooling}}.
+\end{itemize}
+
+\textbf{3. Limitación frente a nuestra tesis (Colores Falsos):}
+Aunque permite aprender la curvatura $p_c$ entre el promedio y el máximo, el cálculo de la norma $L_p$ se ejecuta \textbf{escalarmente dentro de cada canal por separado}. Para cualquier valor finito $1 \le p_c < \infty$, el resultado $y_c$ es una combinación no-lineal de los 4 píxeles de la ventana (ningún píxel físico real es seleccionado), y si $p_R \neq p_G \neq p_B$, cada canal RGB se comprime con una potencia geométrica diferente, distorsionando la proporción espectral del color. Incluso en el límite $p_c \to \infty$, colapsa al \texttt{MaxPool} marginal clásico.
+
+\begin{remark}
+  \textbf{Learned-Norm $L_p$ Pooling (2014):} Resuelve la elección rígida entre \texttt{AvgPool} ($p=1$) y \texttt{MaxPool} ($p=\infty$) aprendiendo por gradiente el exponente $p$ de una norma $L_p$ (fronteras superelípticas). \textbf{Sí añade parámetros entrenables}, pero opera canal por canal e inventa intensidades intermedias (colores falsos).
+\end{remark}
+
+% ----------------------------------------------------------------------------
+\subsection{Mixed, Gated \& Tree Pooling (Lee, Gallagher \& Tu, AISTATS 2016)~\cite{lee2016generalizing}}
+% ----------------------------------------------------------------------------
+
+\textbf{1. ¿Qué problema busca resolver?}
+Lee, Gallagher y Tu observan que ni \texttt{MaxPool} ni \texttt{AvgPool} dominan universalmente bajo transformaciones de rotación, traslación y escala, y que ambos operadores convencionales son \textbf{estáticos e ``insensibles'' (\emph{unresponsive})} a las características particulares de la región que se está submuestreando. Buscan introducir \textbf{aprendizaje y adaptabilidad espacial local} dentro de la operación de pooling con un incremento mínimo de parámetros frente a una capa convolucional con paso~2 (\emph{strided convolution}).
+
+\textbf{2. ¿Cómo lo resuelve teóricamente?}
+Proponen una jerarquía de tres operadores diferenciables entrenados extremo a extremo con la red:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Mixed Max-Average Pooling (No responsivo):} Aprende por descenso de gradiente una proporción escalar fija $a \in [0, 1]$ (1 parámetro por capa o por canal) para combinar linealmente el máximo y el promedio:
+  \begin{equation}
+    f_{\text{mix}}(\mathbf{x}_c) = a \cdot f_{\max}(\mathbf{x}_c) + (1 - a) \cdot f_{\text{avg}}(\mathbf{x}_c).
+  \end{equation}
+  \item \textbf{Gated Max-Average Pooling (Responsivo a la región):} En lugar de una proporción fija $a$, aprende una \textbf{máscara de compuerta espacial} $\boldsymbol{\omega} \in \mathbb{R}^{N}$ ($N=4$ pesos en ventana $2\times2$). El producto interno $\boldsymbol{\omega}^\top \mathbf{x}_c$ pasa por una función sigmoide $\sigma(\cdot)$ que decide dinámicamente qué porcentaje de \texttt{Max} y de \texttt{Avg} usar en esa ventana específica:
+  \begin{equation}
+    f_{\text{gate}}(\mathbf{x}_c) = \sigma\!\left(\boldsymbol{\omega}^\top \mathbf{x}_c\right) f_{\max}(\mathbf{x}_c) + \Bigl(1 - \sigma\!\left(\boldsymbol{\omega}^\top \mathbf{x}_c\right)\Bigr) f_{\text{avg}}(\mathbf{x}_c).
+  \end{equation}
+  \item \textbf{Tree Pooling (Fusión en árbol de filtros aprendidos):} Construye un árbol binario diferenciable donde cada nodo hoja $m$ aprende su propio filtro espacial de pooling $\mathbf{v}_m^\top \mathbf{x}_c$ ($\mathbf{v}_m \in \mathbb{R}^N$), y cada nodo interno los fusiona mediante compuertas sigmoides aprendidas $\sigma(\boldsymbol{\omega}_m^\top \mathbf{x}_c)$.
+\end{enumerate}
+
+\textbf{3. Limitación frente a nuestra tesis (Colores Falsos y Miopía Espacial):}
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Aislamiento estricto por canal:} Los autores declaran explícitamente en su Sección~3 (pág.~2): \emph{``a pooling layer is restricted to act within just one channel at a time''}.
+  \item \textbf{Doble fuente de colores falsos:} Tanto \emph{Mixed} como \emph{Gated} toman el máximo marginal $f_{\max}(\mathbf{x}_c)$ (que ya combina píxeles distintos en $R, G, B$) y lo mezclan con el promedio $f_{\text{avg}}(\mathbf{x}_c)$. En \emph{Gated} y \emph{Tree}, además, la compuerta $\sigma(\boldsymbol{\omega}^\top \mathbf{x}_c)$ arroja un valor distinto en cada canal ($\sigma_R \neq \sigma_G \neq \sigma_B$), mezclando proporciones diferentes en cada componente cromática.
+  \item \textbf{Adaptabilidad ``miope'' ($2\times2$) vs.\ contextual ($\mathcal{D}_m$):} La compuerta $\sigma(\boldsymbol{\omega}^\top \mathbf{x}_c)$ de \emph{Gated Pooling} solo mira los $4$ píxeles de un canal dentro de la ventana $2\times2$ actual. No posee conocimiento del histograma de la lesión ni del contexto regional ($\mathcal{D}_m$: sub-regiones \texttt{W4..W49} o imagen global \texttt{W1}) como nuestro método.
+\end{itemize}
+
+\begin{remark}
+  \textbf{Mixed, Gated \& Tree Pooling (2016):} Resuelven la falta de aprendizaje del pooling combinando \texttt{Max} y \texttt{Avg} (o filtros en árbol) mediante pesos y compuertas sigmoides $\sigma(\boldsymbol{\omega}^\top \mathbf{x})$ \textbf{aprendidas por gradiente}. Sin embargo, actúan aisladamente canal por canal, difuminan bordes al promediar y generan colores falsos.
+\end{remark}
+
+% ----------------------------------------------------------------------------
+\subsection{Detail-Preserving Pooling — DPP (Saeedan, Weber, Goesele \& Roth, CVPR 2018)~\cite{saeedan2018detail}}
+% ----------------------------------------------------------------------------
+
+\textbf{1. ¿Qué problema busca resolver?}
+Inspirados en el sistema visual humano y en algoritmos perceptuales de reducción de imágenes (\emph{Detail-Preserving Image Downscaling}, DPID), Saeedan et al.\ observan que los detalles finos y cambios espaciales bruscos transportan más información discriminativa que las áreas uniformes extensas. Mientras \texttt{AvgPool} atenúa estos detalles de manera uniforme y \texttt{MaxPool} bloquea el flujo del gradiente hacia tres de los cuatro píxeles, DPP busca \textbf{amplificar los cambios espaciales locales manteniendo diferenciabilidad completa}.
+
+\textbf{2. ¿Cómo lo resuelve teóricamente?}
+Emplea un \textbf{filtro bilateral inverso}: en lugar de suavizar diferencias como un filtro bilateral clásico, asigna mayor peso a los píxeles cuya intensidad $x_{c,q}$ se aleja más de una referencia local suavizada $\tilde{I}_c$ (que en su versión recomendada \emph{Lite-DPP} es el promedio de caja $2\times2$). Utilizando una penalización diferenciable de Charbonnier con parámetros aprendibles $\alpha_c, \lambda_c \ge 0$ por canal:
+\begin{equation}
+  w_{\alpha_c, \lambda_c}[q] = \alpha_c + \rho_{\lambda_c}\!\left(x_{c,q} - \tilde{I}_c\right), \qquad y_c = \sum_{q \in B} \frac{w_{\alpha_c, \lambda_c}[q]}{\sum_{q' \in B} w_{\alpha_c, \lambda_c}[q']} \, x_{c,q},
+\end{equation}
+donde $\rho_{\text{Sym}}(u) = (\sqrt{u^2 + \epsilon^2})^{\lambda_c}$ realza extremos tanto claros como oscuros, y $\rho_{\text{Asym}}(u) = (\sqrt{\max(0,u)^2 + \epsilon^2})^{\lambda_c}$ realza solo valores superiores a la media. Cuando $\lambda_c = 0$ se reduce a \texttt{AvgPool}, y cuando $\lambda_c \to \infty$ converge a \emph{Extremum} o \texttt{MaxPool}.
+
+\textbf{3. Limitación frente a nuestra tesis (Colores Falsos y Costo):}
+Los autores señalan textualmente en la Sección~4 (pág.~3): \emph{``we apply pooling to every feature map independently''}. Por tanto, cada canal $R, G, B$ aprende parámetros propios ($\alpha_c, \lambda_c$) y calcula pesos bilaterales distintos ($w_R \neq w_G \neq w_B$), sintetizando colores promediados artificiales ($\mathbf{y} \notin B$) e introduciendo hasta un $\sim 20\%$ de sobrecoste de tiempo en arquitecturas como VGG-16.
+
+\begin{remark}
+  \textbf{Detail-Preserving Pooling — DPP (2018):} Resuelve la pérdida de detalles espaciales usando un filtro bilateral inverso con parámetros aprendibles ($\alpha_c, \lambda_c$) que premia píxeles distintos al promedio. Sin embargo, opera canal por canal con alto costo computacional e inventa colores sintéticos al usar pesos desacoplados en $R, G, B$.
+\end{remark}
+
+% ----------------------------------------------------------------------------
+\subsection{Anti-aliased MaxBlurPool (Richard Zhang, ICML 2019)~\cite{zhang2019making}}
+% ----------------------------------------------------------------------------
+
+\textbf{1. ¿Qué problema busca resolver?}
+Zhang demuestra que las CNNs modernas \textbf{no son invariantes a traslaciones (\emph{shift-invariant})}: desplazar una imagen de entrada apenas $1$ píxel provoca oscilaciones drásticas en la probabilidad predicha. Esto ocurre porque \texttt{MaxPool} y las convoluciones con paso $s=2$ diezman la señal ignorando el \textbf{Teorema de Muestreo de Nyquist}, haciendo que las altas frecuencias generen \emph{aliasing}.
+
+\textbf{2. ¿Cómo lo resuelve teóricamente?}
+Descompone \texttt{MaxPool}$(k=2, s=2)$ en dos etapas secuenciales e inserta entre ambas un \textbf{filtro pasa-bajos fijo (\emph{Blur kernel} binomial $m\times m$, sin parámetros entrenables)}:
+\begin{equation}
+  \text{MaxBlurPool} = \text{Subsample}_{s=2} \circ \text{Blur}_m \circ \text{Max}_{k=2,\, s=1}.
+\end{equation}
+Primero evalúa el operador máximo de forma densa con paso $s=1$, y inmediatamente antes de submuestrear con paso $s=2$ convoluciona cada canal con un filtro binomial fijo (como \texttt{Tri-3} $[1,2,1]$ o \texttt{Bin-5} $[1,4,6,4,1]$).
+
+\textbf{3. Limitación frente a nuestra tesis (Doble Falla en RGB):}
+Al aplicarse sobre lesiones dermatoscópicas RGB sufre una degradación doble:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item Su primera etapa ($\text{Max}_{k=2, s=1}$) se ejecuta marginalmente canal por canal, \textbf{fabricando colores falsos} en cada posición espacial.
+  \item Su segunda etapa ($\text{Blur}_m$) aplica un filtro pasa-bajos que \textbf{difumina esos colores falsos y atenúa deliberadamente las altas frecuencias} (el propio autor advierte en su Sección~4.5 la pérdida de contenido de alta frecuencia), borrando microestructuras clínicas tempranas como puntos/glóbulos finos y bordes de la red pigmentaria.
+\end{enumerate}
+
+\begin{remark}
+  \textbf{Anti-aliased MaxBlurPool (2019):} Resuelve la falta de invarianza a traslación (aliasing de Nyquist) insertando un filtro pasa-bajos fijo (\texttt{0 params}) tras un \texttt{Max} denso. En dermatoscopía RGB primero fabrica colores falsos en el \texttt{Max} marginal y luego borra las microestructuras de alta frecuencia con el filtro \emph{Blur}.
+\end{remark}
+
+% ----------------------------------------------------------------------------
+\subsection{SoftPool (Stergiou, Poppe \& Kalliatakis, ICCV 2021)~\cite{stergiou2021refining}}
+% ----------------------------------------------------------------------------
+
+\textbf{1. ¿Qué problema busca resolver?}
+Stergiou et al.\ buscan resolver simultáneamente tres defectos del submuestreo clásico \textbf{sin añadir parámetros entrenables ni sobrecoste de memoria}: (i) la pérdida irreversible de información y bloqueo del gradiente en \texttt{MaxPool} (donde solo 1 de los 4 píxeles recibe gradiente en el \emph{backward pass}), (ii) la atenuación de rasgos locales intensos en \texttt{AvgPool} (donde el fondo apaga los picos de activación), y (iii) la lentitud y dependencia del dataset de los métodos con pesos aprendibles (como \emph{Gated}, \emph{LIP} o \emph{DPP}).
+
+\textbf{2. ¿Cómo lo resuelve teóricamente?}
+Propone una \textbf{aproximación exponencial suave del máximo} basada en una normalización \emph{softmax} dentro de la ventana local $B$ de cada canal:
+\begin{equation}
+  w_{c,i} = \frac{e^{x_{c,i}}}{\sum_{j=1}^{N} e^{x_{c,j}}}, \qquad y_c = \sum_{i=1}^{N} w_{c,i} \, x_{c,i}.
+\end{equation}
+Gracias a esta formulación:
+\begin{itemize}[leftmargin=*,nosep]
+  \item Las activaciones más altas reciben un peso exponencialmente mayor que las bajas (destacando bordes de alto contraste mejor que \texttt{AvgPool}), pero todos los píxeles de la ventana contribuyen a la salida (evitando descartar estructuras secundarias como hace \texttt{MaxPool}).
+  \item Es completamente diferenciable: durante la retropropagación, \textbf{todos los píxeles de la ventana reciben un gradiente no nulo} proporcional a su peso $w_{c,i}$.
+  \item No posee parámetros entrenables ($0$ params), siendo paralelizable en CUDA con baja latencia.
+\end{itemize}
+
+\textbf{3. Limitación frente a nuestra tesis (Colores Falsos):}
+En la Sección~3 de su artículo (pág.~3), los autores indican expresamente: \emph{``For simplicity of notation, we omit the channel dimension''}. Al aplicar \emph{SoftPool} sobre una imagen RGB de entrada:
+\begin{equation}
+  y_R = \sum_{i=1}^{4} w_{R,i} x_{R,i}, \quad y_G = \sum_{i=1}^{4} w_{G,i} x_{G,i}, \quad y_B = \sum_{i=1}^{4} w_{B,i} x_{B,i}.
+\end{equation}
+Como los pesos exponenciales se calculan con las intensidades de cada canal por separado, $w_{R,i} \neq w_{G,i} \neq w_{B,i}$. Esto produce una \textbf{mezcla convexa desacoplada entre canales}: el píxel de salida no es ninguno de los 4 píxeles físicos reales ($\mathbf{y} \notin B$), sino un color sintético promediado exponencialmente con pesos distintos en rojo, verde y azul, suavizando las microestructuras dermatoscópicas.
+
+\begin{remark}
+  \textbf{SoftPool (2021):} Es el competidor moderno más fuerte sin parámetros entrenables ($0$ params). Resuelve la pérdida de información y de gradiente de \texttt{MaxPool} mediante un promedio ponderado exponencial (\emph{softmax}). Su debilidad en imágenes médicas RGB es que pondera cada canal por separado, inventando colores intermedios y suavizando bordes.
+\end{remark}
+
+% ----------------------------------------------------------------------------
+\subsection{MorphPool Escalar (Groenendijk, Dorst \& Gevers, 2022)~\cite{groenendijk2022morphpool}}
+% ----------------------------------------------------------------------------
+
+\textbf{1. ¿Qué problema busca resolver?}
+A pesar de compartir el nombre \emph{MorphPool}, Groenendijk et al.\ atacan un problema de \textbf{arquitecturas \emph{Encoder-Decoder} para segmentación semántica densa y mapas geométricos de profundidad 3D (\emph{Depth Auto-encoding})}: cuando una red reduce la resolución y luego debe reconstruir el tamaño original (\emph{up-sampling} o \emph{unpooling}), el método tradicional rellena con ceros las posiciones no máximas y requiere pesadas capas de deconvolución con $C^2 \times K^2$ parámetros entrenables (que además generan artefactos de tablero de ajedrez o \emph{checkerboard artifacts}).
+
+\textbf{2. ¿Cómo lo resuelve teóricamente?}
+Formaliza el \texttt{MaxPool} como un caso particular de la \textbf{dilatación morfológica en escala de grises} definida sobre el semianillo tropical $\{\mathbb{R}_{-\infty}, \bigvee, +\}$ con un elemento estructurante $h[\mathbf{z}]$:
+\begin{equation}
+  f_\vee(\mathbf{x}_\vee) = \bigvee_{\mathbf{z} \in Z} \bigl( f_\wedge(\mathbf{x}_\wedge - \mathbf{z}) + h[\mathbf{z}] \bigr),
+\end{equation}
+donde evalúan tres parametrizaciones del elemento estructurante $h[\mathbf{z}]$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Plana ($h_{\text{flat}}[\mathbf{z}] = 0$):} Sin parámetros ($0$ params). Con ventana $2\times2$ y paso $2$, \textbf{es matemáticamente idéntica al \texttt{MaxPool2d} estándar}.
+  \item \textbf{Parabólica ($h_{\text{parabolic}}[\mathbf{z}, \sigma_c] = -\|\mathbf{z}\|^2 / (2\sigma_c^2)$):} Pondera espacialmente más a los píxeles cercanos al centro del kernel según una escala aprendible $\sigma_c$ ($C$ parámetros por capa).
+  \item \textbf{General ($h_c[\mathbf{z}]$ libre):} Cada posición del kernel en cada canal tiene un peso aditivo entrenable libremente en C++/CUDA ($C \times K^2$ parámetros por capa).
+\end{enumerate}
+Con la posición ganadora $\mathbf{z}_\vee$ (\emph{provenance}), definen un \textbf{\emph{Morphological Unpooling}} que rellena los huecos en el decodificador mediante una segunda dilatación morfológica sin necesidad de deconvoluciones.
+
+\textbf{3. Limitación frente a nuestra tesis (Colores Falsos):}
+\begin{itemize}[leftmargin=*,nosep]
+  \item En la Sección~3.1 (pág.~5), los autores declaran textualmente: \emph{``pooling is a purely spatial operation. Therefore, the discussion is limited to purely spatial $h$, omitting channels dimensions from the dilation operation''}.
+  \item Opera \textbf{estrictamente canal por canal (marginal)}: en su versión plana $2\times2$ es el mismo \texttt{MaxPool2d} que genera colores falsos; y en sus versiones parabólica/general, además de elegir distintos píxeles por canal, \textbf{suma el offset $h_c[\mathbf{z}]$ al valor del píxel}, alterando artificialmente la intensidad y el color original. De hecho, en su Sección~4.2 (pág.~9) reconocen que su método es menos eficaz en imágenes RGB que en mapas de profundidad 3D.
+\end{itemize}
+
+\begin{remark}
+  \textbf{MorphPool de Groenendijk et al.\ (2022):} Resuelve el \emph{Unpooling} sin deconvoluciones en redes Encoder-Decoder para mapas de profundidad 3D. En la etapa de pooling, opera en \textbf{escala de grises canal por canal}: su versión plana $2\times2$ se reduce a \texttt{MaxPool2d} y sus versiones entrenables suman offsets aditivos $h_c[\mathbf{z}]$, manteniendo intacto el problema de colores falsos.
+\end{remark}
+
+% ============================================================================
+\section{El Método Propuesto en esta Tesis: \texttt{AdaptiveMorphPooling2d}}
+% ============================================================================
+
+\textbf{1. ¿Qué problema clínico y matemático resuelve nuestra propuesta?}
+Resuelve un problema que \textbf{ninguno de los siete métodos SOTA anteriores aborda}: la \textbf{generación de colores falsos (espurios) y la destrucción de la correlación espectral inter-canal} durante el submuestreo espacial de imágenes médicas en color (específicamente lesiones dermatoscópicas para la detección temprana de melanoma maligno).
+
+En dermatoscopía oncológica (regla ABCD y lista de 7 puntos), el diagnóstico diferencial de un melanoma depende de biomarcadores cromáticos finos donde los tres canales $(R,G,B)$ están físicamente acoplados en cada punto del tejido: el \emph{velo azul-blanco}, áreas de regresión, eritema vascular periférico, glóbulos marrones/negros y red pigmentaria atípica. Si el operador de pooling mezcla canales de píxeles distintos (como \texttt{MaxPool}, \texttt{Stochastic} o \texttt{MorphPool} escalar) o difumina los bordes promediando intensidades con pesos desacoplados por canal (como \texttt{AvgPool}, \texttt{SoftPool}, \texttt{Gated} o \texttt{$L_p$ Pool}), distorsiona la firma espectral de la lesión antes de que las capas convolucionales puedan extraer características.
+
+\textbf{2. ¿Cómo lo resuelve teóricamente?}
+Fundamentado en la Morfología Matemática en Color y extendiendo a redes neuronales profundas el marco de ordenamiento adaptativo de Vázquez Noguera et al.\ (\emph{IEEE Access}, 2019)~\cite{vazquez2019adaptive}, \texttt{AdaptiveMorphPooling2d} reemplaza el cálculo marginal por un \textbf{Ordenamiento Vectorial Reducido ($\mathcal{R}$-ordering) Adaptativo por Estadísticas e Histo-Entropía}:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Partición de Dominio Contextual ($\mathcal{D}_m$):} Para cada ventana de pooling $B_{u,w}$ ($2\times2$), define un dominio de contexto $\mathcal{D}_m \subseteq \mathcal{D}$ seleccionable entre: (a) vecindad local \texttt{W0} ($2\times2$ a $7\times7$), (b) partición de la imagen en sub-regiones con unión dinámica exacta por contacto (\texttt{W4}, \texttt{W9}, \texttt{W16}, \texttt{W25}, \texttt{W49}, \texttt{W64}) o (c) dominio global \texttt{W1} (imagen completa).
+  \item \textbf{Extracción de Descriptores del Histograma por Componente ($\phi_c$):} Sobre el histograma $h^{\mathcal{D}_m}_{f_c}$ de cada canal $c \in \{R,G,B\}$ en $\mathcal{D}_m$, evalúa una función estadística o informacional $\phi_c \in \{\texttt{SMO}, \texttt{VAR}, \texttt{MEAN}, \texttt{MIN}, \texttt{MAX}, \texttt{MO1}, \texttt{MO2}, \texttt{ENT}\}$, donde \texttt{ENT} materializa la Entropía de Shannon ($0\text{--}255$) propuesta como trabajo futuro en la Sección~V de~\cite{vazquez2019adaptive}:
+  \begin{equation}
+    \phi_{\text{Ent}}\!\left(h^{\mathcal{D}_m}_{f_c}\right) = - \sum_{i=0,\, p_c(i)>0}^{255} p_c(i) \log_2 p_c(i).
+  \end{equation}
+  \item \textbf{Vector de Pesos Cromáticos Adaptativos ($\boldsymbol{\psi}$) y Proyección Escalar ($\mathcal{T}$):} Normaliza la importancia relativa de cada canal $\psi_c = \phi_c / (\phi_R + \phi_G + \phi_B + \varepsilon)$ (con $\psi_c = 1/3$ en regiones planas) y proyecta cada uno de los 4 vectores candidatos $\mathbf{v}_k = (x_{R,k}, x_{G,k}, x_{B,k}) \in B_{u,w}$ a un escalar único:
+  \begin{equation}
+    \mathcal{T}(\mathbf{v}_k) = \langle \mathbf{v}_k, \boldsymbol{\psi} \rangle = x_{R,k}\psi_R + x_{G,k}\psi_G + x_{B,k}\psi_B, \quad k \in \{1,2,3,4\}.
+  \end{equation}
+  \item \textbf{Selección Vectorial Conjunta con \texttt{argmax} + \texttt{gather} (Cero Colores Falsos):} Determina el índice espacial ganador único $k^* = \arg\max_{k \in \{1..4\}} \mathcal{T}(\mathbf{v}_k)$ y extrae el \textbf{píxel físico tricromático completo intacto}:
+  \begin{equation}
+    \mathbf{y}_{u,w} = \mathbf{v}_{k^*} = \left( x_{R,k^*}, \; x_{G,k^*}, \; x_{B,k^*} \right) \in \{\mathbf{v}_1, \mathbf{v}_2, \mathbf{v}_3, \mathbf{v}_4\}.
+  \end{equation}
+\end{enumerate}
+
+\textbf{3. Ventajas Teóricas Simultáneas frente a todo el Estado del Arte:}
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{$0\%$ de colores falsos y $0\%$ de difuminado de bordes:} Preserva bordes morfológicos nítidos y garantiza matemáticamente que cada píxel submuestreado existió físicamente en la lesión original.
+  \item \textbf{Adaptabilidad contextual amplia ($\mathcal{D}_m$) en lugar de miopía local ($2\times2$):} Mientras \emph{SoftPool} o \emph{Gated Pooling} solo ven los 4 píxeles encerrados en el kernel $2\times2$ de un canal, \texttt{AdaptiveMorphPooling2d} pondera los canales analizando la distribución estadística/entrópica de la sub-región o de la lesión completa.
+  \item \textbf{$0$ parámetros entrenables (Inmunidad al \emph{overfitting} y precomputación exacta):} A diferencia de \emph{$L_p$ Pooling}, \emph{Mixed/Gated/Tree} y \emph{MorphPool} parametrizado, no añade pesos aprendibles por gradiente, evitando el sobreajuste en conjuntos médicos y permitiendo precalcular el submuestreo inicial con $0.0\text{ s}$ de sobrecoste por época.
+\end{itemize}
+
+% ============================================================================
+% TABLA MAESTRA 1: PROBLEMAS QUE RESUELVE CADA MÉTODO VS. BRECHA EN RGB
+% ============================================================================
+\begin{table*}[t]
+\centering
+\caption{Síntesis Conceptual: Problema que resuelve cada método del Estado del Arte y problema cromático que deja abierto en imágenes médicas RGB (base para diapositivas de contexto).}
+\label{tab:sota_problemas}
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{2.9cm} p{2.2cm} X X}
+\toprule
+Método de Pooling & Referencia & \textbf{¿Qué problema buscaban resolver sus autores?} & \textbf{¿Qué problema deja sin resolver en imágenes médicas RGB (Melanoma)?} \\
+\midrule
+MaxPool2d / AvgPool2d & Clásicos en CNNs & Reducir resolución espacial ($2\times2$) y ganar invarianza local a traslaciones con costo computacional mínimo. & \texttt{MaxPool} toma máximos de píxeles distintos por canal (\textbf{crea colores falsos}) y descarta el $75\%$ de los datos; \texttt{AvgPool} \textbf{difumina bordes} y mezcla colores. \\
+\addlinespace[2pt]
+Stochastic Pooling & Zeiler \& Fergus (ICLR 2013)~\cite{zeiler2013stochastic} & Evitar el \textbf{sobreajuste (\emph{overfitting})} de \texttt{MaxPool} permitiendo que activaciones no máximas participen mediante muestreo multinomial aleatorio. & Sortea posiciones espaciales \textbf{independientes en $R$, $G$ y $B$} durante el entrenamiento, introduciendo ruido severo de \textbf{colores falsos aleatorios} (hasta $93.75\%$ por ventana). \\
+\addlinespace[2pt]
+Learned-Norm ($L_p$) Pooling & Gulcehre et al.\ (ECML 2014)~\cite{gulcehre2014learned} & Superar la rigidez de elegir entre promedio ($p=1$), RMS ($p=2$) o máximo ($p=\infty$) \textbf{aprendiendo por gradiente el orden $p$} de la norma $L_p$ (fronteras curvas superelípticas). & Opera \textbf{canal por canal}. Para $p < \infty$ inventa intensidades no-lineales intermedias; si aprende órdenes distintos ($p_R \neq p_G \neq p_B$), deforma la proporción espectral RGB. \\
+\addlinespace[2pt]
+Mixed, Gated \& Tree Pooling & Lee, Gallagher \& Tu (AISTATS 2016)~\cite{lee2016generalizing} & Dotar al pooling de \textbf{capacidad de aprendizaje y respuesta local} combinando \texttt{Max} y \texttt{Avg} (o filtros en árbol) mediante pesos $a$ o compuertas sigmoides $\sigma(\boldsymbol{\omega}^\top \mathbf{x})$. & Actúa \textbf{aisladamente en un canal a la vez}. Mezcla linealmente el \texttt{MaxPool} marginal (que ya tiene colores falsos) con el promedio difuminado, y solo ve 4 píxeles ($2\times2$). \\
+\addlinespace[2pt]
+Detail-Preserving Pooling (DPP) & Saeedan et al.\ (CVPR 2018)~\cite{saeedan2018detail} & Evitar que \texttt{AvgPool} apague detalles finos premiando con un \textbf{filtro bilateral inverso aprendible} ($\alpha_c, \lambda_c$) a los píxeles que más difieren de la media local. & Opera \textbf{canal por canal} con parámetros distintos en $R,G,B$, sintetizando colores mezclados inexistentes y añadiendo alto costo computacional ($\sim 20\%$ en VGG). \\
+\addlinespace[2pt]
+Anti-aliased MaxBlurPool & Richard Zhang (ICML 2019)~\cite{zhang2019making} & Recuperar la \textbf{invarianza a traslación} cumpliendo el Teorema de Nyquist mediante un filtro pasa-bajos fijo (\emph{Blur}) entre el máximo denso y el submuestreo. & \textbf{Doble degradación:} primero crea colores falsos con \texttt{Max} marginal ($s=1$) y luego difumina y borra las altas frecuencias (micro-glóbulos y bordes finos). \\
+\addlinespace[2pt]
+SoftPool & Stergiou et al.\ (ICCV 2021)~\cite{stergiou2021refining} & Retener información de alto contraste y mantener \textbf{diferenciabilidad completa} (gradiente para todos los píxeles) sin parámetros entrenables mediante pesos exponenciales \emph{softmax}. & Calcula los pesos \emph{softmax} $w_{c,i} = e^{x_{c,i}}/\sum e^{x_{c,j}}$ \textbf{por separado en cada canal} ($w_R \neq w_G \neq w_B$), sintetizando un color promedio artificial y suavizando micro-bordes. \\
+\addlinespace[2pt]
+MorphPool (Escalar) & Groenendijk et al.\ (2022)~\cite{groenendijk2022morphpool} & Eliminar las pesadas capas de deconvolución ($C^2 K^2$ params) en el \textbf{\emph{Unpooling} de redes Encoder-Decoder} para mapas geométricos de profundidad 3D (\emph{Depth}). & Omite explícitamente la dimensión de canales: realiza dilatación en escala de grises canal por canal. En $2\times2$ plano \textbf{es idéntico a \texttt{MaxPool2d}} y con pesos suma offsets $h_c[\mathbf{z}]$ al color. \\
+\midrule
+\textcolor{gain}{\texttt{AdaptiveMorph-Pooling2d} (Tesis)} & \textbf{Yegros \& Vázquez Noguera (2026)}, basado en~\cite{vazquez2019adaptive} & \textbf{Eliminar al $100\%$ la generación de colores falsos y preservar bordes cromáticos reales} en CNNs mediante ordenamiento vectorial reducido ($\mathcal{R}$-ordering) guiado por estadísticas e histo-entropía RGB. & \textcolor{gain}{\textbf{Resuelve la brecha:}} Acopla $(R,G,B)$ con $\mathcal{T}(\mathbf{v}_k)=\langle \mathbf{v}_k,\boldsymbol{\psi}\rangle$, evalúa contexto regional/global ($\mathcal{D}_m$), extrae el píxel físico real intacto (\texttt{gather}) y requiere \textbf{$0$ parámetros entrenables}. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+% ============================================================================
+% TABLA MAESTRA 2: COMPARACIÓN MATEMÁTICA Y ALGORÍTMICA DETALLADA
+% ============================================================================
+\begin{table*}[t]
+\centering
+\caption{Comparación Matemática y Computacional de los Operadores de Submuestreo sobre una ventana $B$ de $N=k^2$ píxeles.}
+\label{tab:sota_matematica}
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{2.7cm} p{4.3cm} p{2.1cm} p{1.9cm} p{2.1cm} X}
+\toprule
+Método & Ecuación por Canal / Vectorial & Tratamiento Cromático & ¿Píxel Físico Real ($\mathbf{y} \in B$)? & ¿Evita Colores Falsos? & Parámetros Entrenables y Contexto \\
+\midrule
+MaxPool2d & $\displaystyle y_c = \max_{i \in B} x_{c,i}$ & Marginal (independiente) & \textcolor{alert}{\textbf{No}} (cruza posiciones) & \textcolor{alert}{\textbf{No}} & \texttt{0 params}. Solo ve $2\times2$ de 1 canal. \\
+\addlinespace[1pt]
+AvgPool2d & $\displaystyle y_c = \frac{1}{N}\sum_{i \in B} x_{c,i}$ & Marginal lineal & \textcolor{alert}{\textbf{No}} (promedia los 4 píxeles) & \textcolor{alert}{\textbf{No}} (difumina color y bordes) & \texttt{0 params}. Solo ve $2\times2$ de 1 canal. \\
+\addlinespace[1pt]
+Stochastic Pool~\cite{zeiler2013stochastic} & \textbf{Train:} $y_c = x_{c,l_c}, \; l_c \sim P\!\left(\frac{x_{c,i}}{\sum_j x_{c,j}}\right)$ \newline \textbf{Test:} $\displaystyle y_c = \frac{\sum_{i \in B} x_{c,i}^2}{\sum_{j \in B} x_{c,j}}$ & Marginal estocástico / cuadrático & \textcolor{alert}{\textbf{No}} ($l_R, l_G, l_B$ independientes) & \textcolor{alert}{\textbf{No}} (colores aleatorios en train; mezcla en test) & \texttt{0 params} (estocástico por época). Solo ve $2\times2$ de 1 canal. \\
+\addlinespace[1pt]
+Learned-Norm ($L_p$)~\cite{gulcehre2014learned} & $\displaystyle y_c = \left(\frac{1}{N}\sum_{i \in B} |x_{c,i} - c_c|^{p_c}\right)^{1/p_c}$ & Marginal no-lineal & \textcolor{alert}{\textbf{No}} (interpola potencias) & \textcolor{alert}{\textbf{No}} & \textbf{Sí} ($p_c, c_c$ aprendibles por gradiente). Solo ve $2\times2$ de 1 canal. \\
+\addlinespace[1pt]
+Mixed / Gated / Tree~\cite{lee2016generalizing} & \textbf{Mixed:} $a f_{\max} + (1-a) f_{\text{avg}}$ \newline \textbf{Gated:} $\sigma(\boldsymbol{\omega}^\top \mathbf{x}_c)f_{\max} + (1-\sigma)f_{\text{avg}}$ & Marginal aprendible & \textcolor{alert}{\textbf{No}} (combina max y promedio) & \textcolor{alert}{\textbf{No}} & \textbf{Sí} ($1$ a $(2^L-1)K^2$ params aprendibles). Solo ve $2\times2$ de 1 canal. \\
+\addlinespace[1pt]
+DPP~\cite{saeedan2018detail} & $\displaystyle y_c = \sum_{q \in B} \tilde{w}_{\alpha_c,\lambda_c}[q]\,x_{c,q}$ & Marginal bilateral & \textcolor{alert}{\textbf{No}} (mezcla ponderada) & \textcolor{alert}{\textbf{No}} ($\tilde{w}_R \neq \tilde{w}_G \neq \tilde{w}_B$) & \textbf{Sí} ($2C$ en Lite-DPP o $10C$ en Full-DPP). Solo ve $2\times2$ de 1 canal. \\
+\addlinespace[1pt]
+MaxBlurPool~\cite{zhang2019making} & $\displaystyle y_c = \bigl(\text{Blur}_m \circ \text{Max}_{2,1}(\mathbf{x}_c)\bigr)\!\downarrow_2$ & Marginal + pasa-bajos & \textcolor{alert}{\textbf{No}} (max + suavizado) & \textcolor{alert}{\textbf{No}} (color falso + blur) & \texttt{0 params}. Filtro binomial fijo $m\times m$ en 1 canal. \\
+\addlinespace[1pt]
+SoftPool~\cite{stergiou2021refining} & $\displaystyle y_c = \sum_{i \in B} \left(\frac{e^{x_{c,i}}}{\sum_{j \in B} e^{x_{c,j}}}\right) x_{c,i}$ & Marginal exponencial & \textcolor{alert}{\textbf{No}} (suma ponderada suave) & \textcolor{alert}{\textbf{No}} (pesos $w_R \neq w_G \neq w_B$) & \texttt{0 params}. Solo ve $2\times2$ de 1 canal. \\
+\addlinespace[1pt]
+MorphPool Escalar~\cite{groenendijk2022morphpool} & $\displaystyle y_c = \max_{i \in B} \bigl(x_{c,i} + h_{c,i}\bigr)$ & Marginal tropical & \textcolor{alert}{\textbf{No}} (cruza posiciones + offset) & \textcolor{alert}{\textbf{No}} (idéntico a MaxPool si $h=0$) & \texttt{0} (plano), $C$ (parabólico) o $C K^2$ (general). Solo ve kernel local. \\
+\midrule
+\textcolor{gain}{\texttt{AdaptiveMorph-Pooling2d} (Tesis)} & $\displaystyle k^* = \arg\max_{k \in B} \sum_{c \in \{R,G,B\}} x_{c,k}\,\psi_c(\mathcal{D}_m)$ \newline $\displaystyle \mathbf{y} = \mathbf{v}_{k^*} = (x_{R,k^*}, x_{G,k^*}, x_{B,k^*})$ & \textcolor{gain}{\textbf{Vectorial Conjunto en $\mathbb{R}^3$ ($\mathcal{R}$-ordering)}} & \textcolor{gain}{\textbf{Sí, 100\%}} (\texttt{torch.gather} del vector $\mathbf{v}_{k^*}$) & \textcolor{gain}{\textbf{Sí ($0\%$ colores falsos garantizado)}} & \textcolor{gain}{\textbf{\texttt{0 params} entrenables.}} \textbf{Contexto amplio $\mathcal{D}_m$} (\texttt{W0}, sub-regiones \texttt{W4..W64}, global \texttt{W1}) + 8 funciones $\phi$ (\texttt{SMO..ENT}). \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+% ============================================================================
+\section{Estructura Sugerida para las Diapositivas de Comparación Teórica}
+% ============================================================================
+
+Con el fin de trasladar directamente este análisis a la presentación de defensa o avance de tesis, el flujo argumental se condensa en \textbf{tres diapositivas de alto impacto}:
+
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Diapositiva 1 — Evolución del Estado del Arte en Pooling y qué problema atacó cada autor:}
+  \begin{itemize}[nosep]
+    \item \emph{Stochastic Pool (2013):} Atacó el \emph{overfitting} de \texttt{MaxPool} mediante sorteo aleatorio multinomial.
+    \item \emph{Learned-Norm $L_p$ (2014):} Atacó la rigidez entre promedio ($p=1$) y máximo ($p=\infty$) aprendiendo el exponente $p$.
+    \item \emph{Mixed / Gated / Tree (2016):} Atacó la falta de adaptabilidad espacial aprendiendo compuertas sigmoides $\sigma(\boldsymbol{\omega}^\top \mathbf{x})$ para mezclar \texttt{Max} y \texttt{Avg}.
+    \item \emph{Detail-Preserving Pooling — DPP (2018):} Atacó el apagado de detalles finos premiando diferencias respecto a la media con un filtro bilateral inverso aprendible.
+    \item \emph{Anti-aliased MaxBlurPool (2019):} Atacó la pérdida de invarianza a traslación (aliasing de Nyquist) insertando un filtro pasa-bajos binomial fijo antes de submuestrear.
+    \item \emph{SoftPool (2021):} Atacó la pérdida de gradiente e información sin añadir parámetros mediante ponderación exponencial \emph{softmax}.
+    \item \emph{MorphPool (2022):} Atacó el costo de parámetros del \emph{Unpooling} en mapas de profundidad 3D mediante dilatación escalar.
+  \end{itemize}
+  \item \textbf{Diapositiva 2 — El Punto Ciego Común del Estado del Arte (La Brecha Científica):}
+  \begin{itemize}[nosep]
+    \item \textbf{Todos los métodos SOTA anteriores son marginales (operan canal por canal de forma aislada).}
+    \item Ninguno acopla los canales $(R, G, B)$ al decidir el submuestreo: o bien cruzan posiciones espaciales de distintos píxeles (\texttt{MaxPool}, \texttt{Stochastic}, \texttt{MorphPool} escalar), o bien mezclan y difuminan los 4 píxeles con pesos distintos por canal (\texttt{SoftPool}, \texttt{Gated}, \texttt{$L_p$ Pool}).
+    \item \textbf{Consecuencia clínica:} Todos sintetizan \textbf{colores falsos} o borran micro-bordes cromáticos decisivos en dermatoscopía (velo azul-blanco, glóbulos atípicos, eritema).
+  \end{itemize}
+  \item \textbf{Diapositiva 3 — Diferenciación de \texttt{AdaptiveMorphPooling2d} (Nuestra Propuesta):}
+  \begin{itemize}[nosep]
+    \item \textbf{Único operador vectorial conjunto en $\mathbb{R}^3$:} Obtiene un único índice ganador $k^* = \arg\max_k \langle \mathbf{v}_k, \boldsymbol{\psi} \rangle$ y extrae el píxel físico real intacto (\texttt{gather}) $\to$ \textbf{0\% colores falsos y bordes nítidos}.
+    \item \textbf{Visión contextual ($\mathcal{D}_m$) vs.\ miopía $2\times2$:} Calcula $\boldsymbol{\psi}$ a partir del histograma estadístico e histo-entrópico (\texttt{SMO}, \texttt{MEAN}, \texttt{ENT}) sobre vecindades (\texttt{W0}), sub-regiones por contacto (\texttt{W4..W49}) o la lesión completa (\texttt{W1}).
+    \item \textbf{0 parámetros entrenables:} No sufre sobreajuste ni agrega costo de memoria o entrenamiento.
+  \end{itemize}
+\end{enumerate}
+
+% ============================================================================
+\begin{thebibliography}{9}
+\footnotesize
+
+\bibitem{vazquez2019adaptive}
+J.~L. Vázquez~Noguera, C.~E. Schaerer, J.~Facon, and H.~Legal~Ayala, ``Adaptive RGB color lexicographical ordering framework using statistical parameters from the color component histogram,'' \emph{IEEE Access}, vol.~7, pp. 142812--142829, 2019, doi: 10.1109/ACCESS.2019.2943840.
+
+\bibitem{zeiler2013stochastic}
+M.~D. Zeiler and R.~Fergus, ``Stochastic pooling for regularization of deep convolutional neural networks,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2013, arXiv:1301.3557.
+
+\bibitem{gulcehre2014learned}
+C.~Gulcehre, K.~Cho, R.~Pascanu, and Y.~Bengio, ``Learned-norm pooling for deep feedforward and recurrent neural networks,'' in \emph{Proc. Eur. Conf. Mach. Learn. Knowl. Discov. Databases (ECML PKDD)}, 2014, pp. 530--546.
+
+\bibitem{lee2016generalizing}
+C.-Y. Lee, P.~W. Gallagher, and Z.~Tu, ``Generalizing pooling functions in convolutional neural networks: Mixed, gated, and tree,'' in \emph{Proc. Int. Conf. Artif. Intell. Stat. (AISTATS)}, 2016, pp. 464--472.
+
+\bibitem{saeedan2018detail}
+F.~Saeedan, N.~Weber, M.~Goesele, and S.~Roth, ``Detail-preserving pooling in deep networks,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2018, pp. 9108--9116.
+
+\bibitem{zhang2019making}
+R.~Zhang, ``Making convolutional networks shift-invariant again,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, PMLR, vol.~97, 2019, pp. 7324--7334.
+
+\bibitem{stergiou2021refining}
+A.~Stergiou, R.~Poppe, and G.~Kalliatakis, ``Refining activation downsampling with SoftPool,'' in \emph{Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV)}, 2021, pp. 10357--10366.
+
+\bibitem{groenendijk2022morphpool}
+R.~Groenendijk, L.~Dorst, and T.~Gevers, ``MorphPool: Efficient non-linear pooling \& unpooling in CNNs,'' \emph{arXiv preprint arXiv:2211.14037}, 2022.
+
+\bibitem{aptoula2007comparative}
+E.~Aptoula and S.~Lefèvre, ``A comparative study on multivariate mathematical morphology,'' \emph{Pattern Recognition}, vol.~40, no.~11, pp. 2914--2929, 2007.
+
+\end{thebibliography}
+
+\end{document}

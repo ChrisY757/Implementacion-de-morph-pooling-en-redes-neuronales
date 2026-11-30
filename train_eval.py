@@ -103,8 +103,8 @@ def parse_args():
         "--pool",
         type=str,
         default="max",
-        choices=["max", "avg"],
-        help="Pooling baseline (default: max). El propuesto siempre es morph."
+        choices=["max", "avg", "soft"],
+        help="Pooling baseline/rival SOTA: max (MaxPool2d), avg (AvgPool2d) o soft (SoftPool2d ICCV 2021). El propuesto siempre es morph."
     )
     parser.add_argument(
         "--seeds",
@@ -516,6 +516,13 @@ if __name__ == '__main__':
     if not base_out_ext:
         base_out_ext = ".html"
 
+    pool_display_map = {
+        "max": "MAXPool RGB",
+        "avg": "AVGPool RGB",
+        "soft": "SoftPool2d (ICCV 2021) RGB",
+    }
+    pool_display = pool_display_map.get(args.pool, f"{args.pool.upper()}Pool RGB")
+
     for ep in epochs_list:
         ep_results = []
         for seed in seeds_list:
@@ -524,7 +531,7 @@ if __name__ == '__main__':
                 model_name=args.model,
                 pool_type=args.pool,
                 use_morph=False,
-                name=f"Baseline ({args.model.upper()} + {args.pool.upper()}Pool RGB)",
+                name=f"Baseline ({args.model.upper()} + {pool_display})",
                 epochs=ep,
                 batch_size=batch_size,
                 lr=lr,
