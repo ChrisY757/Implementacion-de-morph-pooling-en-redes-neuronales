@@ -110,7 +110,22 @@ def generate_html_report(baseline, proposed, config, output_path="reporte_experi
         return f'<span class="badge {cls}">{sym}{fmt}{unit}</span>'
 
     pool_code = str(config.get("pool", "max")).lower()
-    pool_tag = "SoftPool (ICCV 2021) vs Morph" if pool_code == "soft" else f"{pool_code.upper()} vs Morph"
+    if pool_code == "soft":
+        pool_tag = "SoftPool (ICCV 2021) vs Morph"
+    elif pool_code == "maxblur":
+        b_sz = config.get("blur_size", 3)
+        b_name = {2: "Rect-2", 3: "Tri-3", 5: "Bin-5"}.get(b_sz, f"m={b_sz}")
+        pool_tag = f"MaxBlurPool (ICML 2019, {b_name}) vs Morph"
+    elif pool_code in ("mixed", "gated", "tree2", "tree3"):
+        mgt_names = {
+            "mixed": "MixedPool (AISTATS 2016)",
+            "gated": "GatedPool (AISTATS 2016)",
+            "tree2": "TreePool 2-Level (AISTATS 2016)",
+            "tree3": "TreePool 3-Level (AISTATS 2016)",
+        }
+        pool_tag = f"{mgt_names[pool_code]} vs Morph"
+    else:
+        pool_tag = f"{pool_code.upper()} vs Morph"
     model_tag = str(config.get("model", "simple")).upper()
     domain_lbl = config.get("domain_label", f"B{config.get('stat_window', 2)}{config.get('partition', 'W0')}")
     fn_diff = proposed["fn"] - baseline["fn"]

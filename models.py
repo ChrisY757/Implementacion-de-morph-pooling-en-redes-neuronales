@@ -1,20 +1,44 @@
 import torch
 import torch.nn as nn
-from morph_pool_layer import AdaptiveMorphPooling2d, SoftPool2d
+from morph_pool_layer import (
+    AdaptiveMorphPooling2d,
+    SoftPool2d,
+    MaxBlurPool2d,
+    MixedPool2d,
+    GatedPool2d,
+    TreePool2d,
+)
 import torchvision.models as models
 
+
+def _make_pool_layer(pool_type='max', use_morph=False, metric='SMO', stat_window=None, partition='W0', blur_size=3):
+    if use_morph:
+        return AdaptiveMorphPooling2d(2, 2, metric=metric, stat_window=stat_window, partition=partition)
+    if pool_type == 'soft':
+        return SoftPool2d(2, 2)
+    if pool_type == 'maxblur':
+        return MaxBlurPool2d(2, 2, filt_size=blur_size)
+    if pool_type == 'mixed':
+        return MixedPool2d(2, 2)
+    if pool_type == 'gated':
+        return GatedPool2d(2, 2)
+    if pool_type == 'tree2':
+        return TreePool2d(2, 2, levels=2)
+    if pool_type == 'tree3':
+        return TreePool2d(2, 2, levels=3)
+    if pool_type == 'avg':
+        return nn.AvgPool2d(2, 2)
+    return nn.MaxPool2d(2, 2)
+
+
 class CNNClassifier(nn.Module):
-    def __init__(self, use_morph_pool=False, metric='SMO', stat_window=None, pool_type='max', partition='W0'):
+    def __init__(self, use_morph_pool=False, metric='SMO', stat_window=None, pool_type='max', partition='W0', blur_size=3):
         super().__init__()
         self.use_morph_pool = use_morph_pool
-        if use_morph_pool:
-            self.pool = AdaptiveMorphPooling2d(2, 2, metric=metric, stat_window=stat_window, partition=partition)
-        elif pool_type == 'soft':
-            self.pool = SoftPool2d(2, 2)
-        elif pool_type == 'avg':
-            self.pool = nn.AvgPool2d(2, 2)
-        else:
-            self.pool = nn.MaxPool2d(2, 2)
+        self.pool = _make_pool_layer(
+            pool_type=pool_type, use_morph=use_morph_pool, metric=metric,
+            stat_window=stat_window, partition=partition, blur_size=blur_size
+        )
         self.morph_pool = self.pool
         self.max_pool_rgb = self.pool
 
@@ -47,17 +71,13 @@ class CNNClassifier(nn.Module):
 
 
 class PretrainedWithPool(nn.Module):
-    def __init__(self, backbone_name='resnet18', use_morph=False, metric='SMO', stat_window=None, pool_type='max', partition='W0'):
+    def __init__(self, backbone_name='resnet18', use_morph=False, metric='SMO', stat_window=None, pool_type='max', partition='W0', blur_size=3):
         super().__init__()
         self.backbone_name = backbone_name
-        if use_morph:
-            self.pool = AdaptiveMorphPooling2d(2, 2, metric=metric, stat_window=stat_window, partition=partition)
-        elif pool_type == 'soft':
-            self.pool = SoftPool2d(2, 2)
-        elif pool_type == 'avg':
-            self.pool = nn.AvgPool2d(2, 2)
-        else:
-            self.pool = nn.MaxPool2d(2, 2)
+        self.pool = _make_pool_layer(
+            pool_type=pool_type, use_morph=use_morph, metric=metric,
+            stat_window=stat_window, partition=partition, blur_size=blur_size
+        )
 
         if backbone_name == 'vgg16':
             bb = models.vgg16(weights=models.VGG16_Weights.IMAGENET1K_V1)
@@ -96,6 +116,9 @@ class PretrainedWithPool(nn.Module):
         return self.classifier(torch.flatten(self.avgpool(self.trainable_features(z)), 1))
 
     def forward(self, x):
-        with torch.no_grad():
+        if any(p.requires_grad for p in self.pool.parameters()):
             z = self.frozen_features(self.pool(x))
+        else:
+            with torch.no_grad():
+                z = self.frozen_features(self.pool(x))
         return self.forward_trainable(z)

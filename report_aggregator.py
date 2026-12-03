@@ -138,7 +138,21 @@ def aggregate_report(results, output_path="reporte_agregado_semillas.html", conf
 
     model_title = config.get("model", "simple").upper()
     pool_raw = str(config.get("pool", "max")).lower()
-    pool_label_short = "SoftPool (ICCV 2021)" if pool_raw == "soft" else pool_raw.upper()
+    if pool_raw == "soft":
+        pool_label_short = "SoftPool (ICCV 2021)"
+    elif pool_raw == "maxblur":
+        b_sz = config.get("blur_size", 3)
+        b_name = {2: "Rect-2", 3: "Tri-3", 5: "Bin-5"}.get(b_sz, f"m={b_sz}")
+        pool_label_short = f"MaxBlurPool (ICML 2019, {b_name})"
+    elif pool_raw in ("mixed", "gated", "tree2", "tree3"):
+        pool_label_short = {
+            "mixed": "MixedPool (AISTATS 2016)",
+            "gated": "GatedPool (AISTATS 2016)",
+            "tree2": "TreePool 2-Level (AISTATS 2016)",
+            "tree3": "TreePool 3-Level (AISTATS 2016)",
+        }[pool_raw]
+    else:
+        pool_label_short = pool_raw.upper()
     pool_title = f"{pool_label_short} vs Morph"
     metric_name = config.get("metric", "SMO")
     stat_win = config.get("stat_window", "2")

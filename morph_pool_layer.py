@@ -440,3 +440,168 @@ class SoftPool2d(nn.Module):
         out = num / den
         return out.to(orig_dtype)
 
+
+class BlurPool2d(nn.Module):
+    """
+    Filtro pasa-bajos anti-aliasing + submuestreo (Richard Zhang, ICML 2019:
+    'Making Convolutional Networks Shift-Invariant Again', Sección 3.2).
+
+    Soporta los filtros binomiales normalizados del artículo:
+      - filt_size=2 (Rect-2):   [1, 1]
+      - filt_size=3 (Tri-3):    [1, 2, 1]
+      - filt_size=5 (Bin-5):    [1, 4, 6, 4, 1]
+    """
+
+    def __init__(self, stride=2, filt_size=3):
+        super(BlurPool2d, self).__init__()
+        self.stride = stride
+        self.filt_size = filt_size
+
+        kernels_1d = {
+            2: [1.0, 1.0],
+            3: [1.0, 2.0, 1.0],
+            5: [1.0, 4.0, 6.0, 4.0, 1.0],
+        }
+        if filt_size not in kernels_1d:
+            raise ValueError(f"filt_size debe ser 2, 3 o 5 (recibido: {filt_size}).")
+
+        a = torch.tensor(kernels_1d[filt_size], dtype=torch.float32)
+        filt = a[:, None] * a[None, :]
+        filt = filt / filt.sum()
+        self.register_buffer("filt", filt[None, None, :, :])  # [1, 1, m, m]
+
+        pad_total = filt_size - 1
+        pad_tl = pad_total // 2
+        pad_br = pad_total - pad_tl
+        self.pad = (pad_tl, pad_br, pad_tl, pad_br)
+
+    def forward(self, x):
+        orig_dtype = x.dtype
+        x_fp32 = x.float() if orig_dtype == torch.float16 else x
+        C = x_fp32.size(1)
+        x_pad = F.pad(x_fp32, self.pad, mode="reflect")
+        weight = self.filt.to(device=x_fp32.device, dtype=x_fp32.dtype).expand(C, 1, self.filt_size, self.filt_size)
+        out = F.conv2d(x_pad, weight, stride=self.stride, groups=C)
+        return out.to(orig_dtype)
+
+
+class MaxBlurPool2d(nn.Module):
+    """
+    Implementación fiel de Anti-aliased MaxBlurPool (Richard Zhang, ICML 2019, Ec. 4):
+        MaxPool_{k,s} -> BlurPool_{m,s} o Max_{k, stride=1}
+
+    Evalúa Max de forma densa (stride=1) manteniendo la resolución espacial mediante
+    padding asimétrico con -inf, y luego aplica BlurPool2d(m, stride=s).
+    """
+
+    def __init__(self, kernel_size=2, stride=2, filt_size=3):
+        super(MaxBlurPool2d, self).__init__()
+        self.kernel_size = kernel_size
+        self.stride = stride
+        self.filt_size = filt_size
+        self.blur_pool = BlurPool2d(stride=stride, filt_size=filt_size)
+
+        pad_total = kernel_size - 1
+        pad_tl = pad_total // 2
+        pad_br = pad_total - pad_tl
+        self.max_pad = (pad_tl, pad_br, pad_tl, pad_br)
+
+    def forward(self, x):
+        orig_dtype = x.dtype
+        x_fp32 = x.float() if orig_dtype == torch.float16 else x
+        x_padded = F.pad(x_fp32, self.max_pad, value=float("-inf"))
+        x_max = F.max_pool2d(x_padded, kernel_size=self.kernel_size, stride=1)
+        out = self.blur_pool(x_max)
+        return out.to(orig_dtype)
+
+
+class MixedPool2d(nn.Module):
+    """
+    Mixed Max-Average Pooling (Lee, Gallagher & Tu, AISTATS 2016, Sección 3.1.1, Ec. 1):
+        f_mix(x) = a * f_max(x) + (1 - a) * f_avg(x),   a in [0, 1]
+    Opción 'one parameter per pooling layer' recomendada por los autores.
+    """
+
+    def __init__(self, kernel_size=2, stride=2):
+        super(MixedPool2d, self).__init__()
+        self.kernel_size = kernel_size
+        self.stride = stride
+        # Parametrización sigmoide inicializada en 0.0 -> a = 0.50 inicial, garantizando a in [0, 1]
+        self.alpha_logit = nn.Parameter(torch.zeros(1))
+
+    def forward(self, x):
+        a = torch.sigmoid(self.alpha_logit)
+        f_max = F.max_pool2d(x, kernel_size=self.kernel_size, stride=self.stride)
+        f_avg = F.avg_pool2d(x, kernel_size=self.kernel_size, stride=self.stride)
+        return a * f_max + (1.0 - a) * f_avg
+
+
+class GatedPool2d(nn.Module):
+    """
+    Gated Max-Average Pooling (Lee, Gallagher & Tu, AISTATS 2016, Sección 3.1.2, Ec. 5):
+        f_gate(x) = sigma(w^T x) * f_max(x) + (1 - sigma(w^T x)) * f_avg(x)
+    Opción 'one gating mask per pooling layer' (w in R^{k x k}, inicializada ~ N(0, 0.5) según Sec. 5).
+    """
+
+    def __init__(self, kernel_size=2, stride=2):
+        super(GatedPool2d, self).__init__()
+        self.kernel_size = kernel_size
+        self.stride = stride
+        self.gate_mask = nn.Parameter(torch.empty(1, 1, kernel_size, kernel_size))
+        nn.init.normal_(self.gate_mask, mean=0.0, std=0.5)
+
+    def forward(self, x):
+        C = x.size(1)
+        weight = self.gate_mask.to(dtype=x.dtype).expand(C, 1, self.kernel_size, self.kernel_size)
+        gate_logits = F.conv2d(x, weight, stride=self.stride, groups=C)
+        gate = torch.sigmoid(gate_logits)
+        f_max = F.max_pool2d(x, kernel_size=self.kernel_size, stride=self.stride)
+        f_avg = F.avg_pool2d(x, kernel_size=self.kernel_size, stride=self.stride)
+        return gate * f_max + (1.0 - gate) * f_avg
+
+
+class TreePool2d(nn.Module):
+    """
+    Tree Pooling (Lee, Gallagher & Tu, AISTATS 2016, Sección 3.2, Ec. 10):
+      - levels=2: 2 filtros hoja (v1, v2) + 1 máscara interna (w3).
+      - levels=3: 4 filtros hoja (v1..v4) + 3 máscaras internas (w5, w6, w7).
+    Inicialización ~ N(0, 0.5) según Sección 5 del artículo.
+    """
+
+    def __init__(self, kernel_size=2, stride=2, levels=2):
+        super(TreePool2d, self).__init__()
+        if levels not in (2, 3):
+            raise ValueError(f"TreePool2d soporta levels=2 o levels=3 (recibido: {levels}).")
+        self.kernel_size = kernel_size
+        self.stride = stride
+        self.levels = levels
+        n_leaves = 2 ** (levels - 1)
+        n_internal = n_leaves - 1
+
+        self.leaf_filters = nn.Parameter(torch.empty(n_leaves, 1, kernel_size, kernel_size))
+        self.internal_gates = nn.Parameter(torch.empty(n_internal, 1, kernel_size, kernel_size))
+        nn.init.normal_(self.leaf_filters, mean=0.0, std=0.5)
+        nn.init.normal_(self.internal_gates, mean=0.0, std=0.5)
+
+    def _apply_kernel_bank(self, x, bank):
+        C = x.size(1)
+        K = bank.size(0)
+        weight = bank.to(dtype=x.dtype).repeat(C, 1, 1, 1)  # [C*K, 1, k, k]
+        out = F.conv2d(x, weight, stride=self.stride, groups=C)
+        B, _, H_out, W_out = out.shape
+        return out.view(B, C, K, H_out, W_out)
+
+    def forward(self, x):
+        leaves = self._apply_kernel_bank(x, self.leaf_filters)        # [B, C, n_leaves, H_out, W_out]
+        gates = torch.sigmoid(self._apply_kernel_bank(x, self.internal_gates))  # [B, C, n_internal, H_out, W_out]
+
+        if self.levels == 2:
+            g3 = gates[:, :, 0]
+            return g3 * leaves[:, :, 0] + (1.0 - g3) * leaves[:, :, 1]
+
+        # 3 niveles: (v1, v2) -> w5; (v3, v4) -> w6; (fL, fR) -> w7
+        f_left = gates[:, :, 0] * leaves[:, :, 0] + (1.0 - gates[:, :, 0]) * leaves[:, :, 1]
+        f_right = gates[:, :, 1] * leaves[:, :, 2] + (1.0 - gates[:, :, 1]) * leaves[:, :, 3]
+        g_root = gates[:, :, 2]
+        return g_root * f_left + (1.0 - g_root) * f_right
+

@@ -26,6 +26,11 @@ POOL_OPTIONS = [
     ("max", "max — MaxPool2d Estándar (Marginal)"),
     ("avg", "avg — AvgPool2d Estándar (Promedio)"),
     ("soft", "soft — SoftPool2d SOTA (Stergiou et al., ICCV 2021)"),
+    ("maxblur", "maxblur — MaxBlurPool2d SOTA (Richard Zhang, ICML 2019)"),
+    ("mixed", "mixed — MixedPool2d SOTA (Lee et al., AISTATS 2016)"),
+    ("gated", "gated — GatedPool2d SOTA (Lee et al., AISTATS 2016)"),
+    ("tree2", "tree2 — TreePool2d 2-Level SOTA (Lee et al., AISTATS 2016)"),
+    ("tree3", "tree3 — TreePool2d 3-Level SOTA (Lee et al., AISTATS 2016)"),
 ]
 
 METRIC_OPTIONS = [
