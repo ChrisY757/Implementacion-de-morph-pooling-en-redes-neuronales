@@ -335,16 +335,23 @@ class AdaptiveMorphPooling2d(nn.Module):
     def _quantize_255(self, x_stat):
         """
         Convierte las intensidades de x_stat a niveles enteros discretos {0, 1, ..., 255}
-        del histograma por componente RGB. Si el tensor proviene de normalización ImageNet
-        (modelos preentrenados con valores fuera de [0, 1]), restituye primero la escala [0, 1].
+        del histograma por componente. Si el tensor RGB proviene de normalización ImageNet,
+        restituye la escala [0, 1]; si proviene de mapas internos (C != 3) fuera de [0, 1],
+        reescala dinámicamente por canal al rango [0, 1] para evitar saturación en 255.
         """
         x_min = float(x_stat.min().item())
         x_max = float(x_stat.max().item())
-        if (x_min < -1e-4 or x_max > 1.0 + 1e-4) and x_stat.size(1) == 3:
-            shape = [1, 3] + [1] * (x_stat.ndim - 2)
-            mean = torch.tensor([0.485, 0.456, 0.406], dtype=x_stat.dtype, device=x_stat.device).view(*shape)
-            std = torch.tensor([0.229, 0.224, 0.225], dtype=x_stat.dtype, device=x_stat.device).view(*shape)
-            x_01 = (x_stat * std + mean).clamp(0.0, 1.0)
+        if x_min < -1e-4 or x_max > 1.0 + 1e-4:
+            if x_stat.size(1) == 3:
+                shape = [1, 3] + [1] * (x_stat.ndim - 2)
+                mean = torch.tensor([0.485, 0.456, 0.406], dtype=x_stat.dtype, device=x_stat.device).view(*shape)
+                std = torch.tensor([0.229, 0.224, 0.225], dtype=x_stat.dtype, device=x_stat.device).view(*shape)
+                x_01 = (x_stat * std + mean).clamp(0.0, 1.0)
+            else:
+                ch_min = x_stat.amin(dim=-1, keepdim=True)
+                ch_max = x_stat.amax(dim=-1, keepdim=True)
+                span = (ch_max - ch_min).clamp_min(1e-8)
+                x_01 = ((x_stat - ch_min) / span).clamp(0.0, 1.0)
         else:
             x_01 = x_stat.clamp(0.0, 1.0)
         return torch.round(x_01 * 255.0).to(torch.long)
@@ -530,10 +537,13 @@ class MixedPool2d(nn.Module):
         self.alpha_logit = nn.Parameter(torch.zeros(1))
 
     def forward(self, x):
-        a = torch.sigmoid(self.alpha_logit)
-        f_max = F.max_pool2d(x, kernel_size=self.kernel_size, stride=self.stride)
-        f_avg = F.avg_pool2d(x, kernel_size=self.kernel_size, stride=self.stride)
-        return a * f_max + (1.0 - a) * f_avg
+        orig_dtype = x.dtype
+        x_fp32 = x.float() if orig_dtype == torch.float16 else x
+        a = torch.sigmoid(self.alpha_logit.float())
+        f_max = F.max_pool2d(x_fp32, kernel_size=self.kernel_size, stride=self.stride)
+        f_avg = F.avg_pool2d(x_fp32, kernel_size=self.kernel_size, stride=self.stride)
+        out = a * f_max + (1.0 - a) * f_avg
+        return out.to(orig_dtype)
 
 
 class GatedPool2d(nn.Module):
@@ -551,13 +561,16 @@ class GatedPool2d(nn.Module):
         nn.init.normal_(self.gate_mask, mean=0.0, std=0.5)
 
     def forward(self, x):
-        C = x.size(1)
-        weight = self.gate_mask.to(dtype=x.dtype).expand(C, 1, self.kernel_size, self.kernel_size)
-        gate_logits = F.conv2d(x, weight, stride=self.stride, groups=C)
+        orig_dtype = x.dtype
+        x_fp32 = x.float() if orig_dtype == torch.float16 else x
+        C = x_fp32.size(1)
+        weight = self.gate_mask.float().expand(C, 1, self.kernel_size, self.kernel_size)
+        gate_logits = F.conv2d(x_fp32, weight, stride=self.stride, groups=C)
         gate = torch.sigmoid(gate_logits)
-        f_max = F.max_pool2d(x, kernel_size=self.kernel_size, stride=self.stride)
-        f_avg = F.avg_pool2d(x, kernel_size=self.kernel_size, stride=self.stride)
-        return gate * f_max + (1.0 - gate) * f_avg
+        f_max = F.max_pool2d(x_fp32, kernel_size=self.kernel_size, stride=self.stride)
+        f_avg = F.avg_pool2d(x_fp32, kernel_size=self.kernel_size, stride=self.stride)
+        out = gate * f_max + (1.0 - gate) * f_avg
+        return out.to(orig_dtype)
 
 
 class TreePool2d(nn.Module):
@@ -586,22 +599,135 @@ class TreePool2d(nn.Module):
     def _apply_kernel_bank(self, x, bank):
         C = x.size(1)
         K = bank.size(0)
-        weight = bank.to(dtype=x.dtype).repeat(C, 1, 1, 1)  # [C*K, 1, k, k]
+        weight = bank.float().repeat(C, 1, 1, 1)  # [C*K, 1, k, k]
         out = F.conv2d(x, weight, stride=self.stride, groups=C)
         B, _, H_out, W_out = out.shape
         return out.view(B, C, K, H_out, W_out)
 
     def forward(self, x):
-        leaves = self._apply_kernel_bank(x, self.leaf_filters)        # [B, C, n_leaves, H_out, W_out]
-        gates = torch.sigmoid(self._apply_kernel_bank(x, self.internal_gates))  # [B, C, n_internal, H_out, W_out]
+        orig_dtype = x.dtype
+        x_fp32 = x.float() if orig_dtype == torch.float16 else x
+        leaves = self._apply_kernel_bank(x_fp32, self.leaf_filters)        # [B, C, n_leaves, H_out, W_out]
+        gates = torch.sigmoid(self._apply_kernel_bank(x_fp32, self.internal_gates))  # [B, C, n_internal, H_out, W_out]
 
         if self.levels == 2:
             g3 = gates[:, :, 0]
-            return g3 * leaves[:, :, 0] + (1.0 - g3) * leaves[:, :, 1]
+            out = g3 * leaves[:, :, 0] + (1.0 - g3) * leaves[:, :, 1]
+            return out.to(orig_dtype)
 
         # 3 niveles: (v1, v2) -> w5; (v3, v4) -> w6; (fL, fR) -> w7
         f_left = gates[:, :, 0] * leaves[:, :, 0] + (1.0 - gates[:, :, 0]) * leaves[:, :, 1]
         f_right = gates[:, :, 1] * leaves[:, :, 2] + (1.0 - gates[:, :, 1]) * leaves[:, :, 3]
         g_root = gates[:, :, 2]
-        return g_root * f_left + (1.0 - g_root) * f_right
+        out = g_root * f_left + (1.0 - g_root) * f_right
+        return out.to(orig_dtype)
+
+
+class DetailPreservingPool2d(nn.Module):
+    """
+    Detail-Preserving Pooling / Lite-DPP (Saeedan, Weber, Goesele & Roth, CVPR 2018):
+    'Detail-Preserving Pooling in Deep Networks' (Secciones 4 y 5, Ecs. 3-8).
+
+    Calcula un filtro bilateral inverso marginal canal por canal respecto a la referencia
+    lineal de caja 2x2 (I_tilde = AvgPool2d(I)):
+        w_{c}[p, q] = alpha_c + rho_{lambda_c}(I_c[q] - I_tilde_c[p])
+        D(I_c)[p]   = sum_{q} (w_{c}[p, q] / sum_{q'} w_{c}[p, q']) * I_c[q]
+
+    Variantes de recompensa (eps^2 = 0.001 según Sec. 4):
+      - 'sym'  (Ec. 5): rho_Sym(u)  = (sqrt(u^2 + eps^2))^lambda_c
+      - 'asym' (Ec. 6): rho_Asym(u) = (sqrt(max(0, u)^2 + eps^2))^lambda_c
+
+    Positividad garantizada optimizando log(alpha_c) y log(lambda_c), inicializados en
+    alpha ~ 1, lambda ~ 1 con pequeña perturbación gaussiana para romper simetrías.
+    """
+
+    def __init__(self, kernel_size=2, stride=2, in_channels=3, variant="sym", eps2=0.001):
+        super(DetailPreservingPool2d, self).__init__()
+        if variant not in ("sym", "asym"):
+            raise ValueError(f"variant debe ser 'sym' o 'asym' (recibido: {variant}).")
+        self.kernel_size = kernel_size
+        self.stride = stride
+        self.in_channels = in_channels
+        self.variant = variant
+        self.eps2 = float(eps2)
+
+        self.log_alpha = nn.Parameter(torch.empty(1, in_channels, 1, 1))
+        self.log_lambda = nn.Parameter(torch.empty(1, in_channels, 1, 1))
+        nn.init.normal_(self.log_alpha, mean=0.0, std=0.01)
+        nn.init.normal_(self.log_lambda, mean=0.0, std=0.01)
+
+    def forward(self, x):
+        orig_dtype = x.dtype
+        x_fp32 = x.float() if orig_dtype == torch.float16 else x
+        B, C, H, W = x_fp32.shape
+        if C != self.in_channels:
+            raise ValueError(
+                f"DetailPreservingPool2d esperaba {self.in_channels} canales y recibió {C}."
+            )
+
+        kh = kw = self.kernel_size
+        sh = sw = self.stride
+        H_out = (H - kh) // sh + 1
+        W_out = (W - kw) // sw + 1
+
+        i_tilde = F.avg_pool2d(x_fp32, kernel_size=(kh, kw), stride=(sh, sw))
+        x_win = F.unfold(x_fp32, kernel_size=(kh, kw), stride=(sh, sw)).view(
+            B, C, kh * kw, H_out, W_out
+        )
+        diff = x_win - i_tilde.unsqueeze(2)
+        u = diff if self.variant == "sym" else F.relu(diff)
+
+        alpha = torch.exp(self.log_alpha.float().clamp(-40.0, 10.0)).view(1, C, 1, 1, 1)
+        lam = torch.exp(self.log_lambda.float().clamp(-10.0, 4.0)).view(1, C, 1, 1, 1)
+
+        base = torch.sqrt(u * u + self.eps2)
+        rho = torch.exp(lam * torch.log(base))
+        w = alpha + rho
+        x_min = torch.finfo(x_fp32.dtype).tiny
+        w_norm = w / w.sum(dim=2, keepdim=True).clamp_min(x_min)
+        out = torch.sum(w_norm * x_win, dim=2)
+        return out.to(orig_dtype)
+
+
+class StochasticPool2d(nn.Module):
+    """
+    Stochastic Pooling (Zeiler & Fergus, ICLR 2013, Ecs. 4-6):
+      - Entrenamiento: sortea una posición l ~ Multinomial(x_i / sum_j x_j) por canal y ventana.
+      - Evaluación: ponderación probabilística determinista sum_i p_i * x_i = sum x_i^2 / sum x_j.
+
+    Nota: Formulado para activaciones no negativas (x >= 0, post-ReLU o imágenes en [0, 1]).
+    """
+
+    def __init__(self, kernel_size=2, stride=None):
+        super(StochasticPool2d, self).__init__()
+        self.kernel_size = kernel_size
+        self.stride = kernel_size if stride is None else stride
+
+    def forward(self, x):
+        orig_dtype = x.dtype
+        x_fp32 = x.float() if orig_dtype == torch.float16 else x
+        x_pos = x_fp32.clamp_min(0.0)
+        k = self.kernel_size
+        s = self.stride
+
+        if self.training:
+            B, C, H, W = x_pos.shape
+            H_out = (H - k) // s + 1
+            W_out = (W - k) // s + 1
+            x_win = F.unfold(x_pos, kernel_size=(k, k), stride=(s, s)).view(
+                B, C, k * k, H_out, W_out
+            )
+            sums = x_win.sum(dim=2, keepdim=True)
+            uniform = torch.full_like(x_win, 1.0 / float(k * k))
+            probs = torch.where(sums > 1e-12, x_win / sums.clamp_min(1e-12), uniform)
+
+            probs_flat = probs.permute(0, 1, 3, 4, 2).reshape(-1, k * k)
+            idx = torch.multinomial(probs_flat, num_samples=1).view(B, C, 1, H_out, W_out)
+            out = torch.gather(x_win, dim=2, index=idx).squeeze(2)
+            return out.to(orig_dtype)
+
+        num = F.avg_pool2d(x_pos * x_pos, kernel_size=k, stride=s, divisor_override=1)
+        den = F.avg_pool2d(x_pos, kernel_size=k, stride=s, divisor_override=1)
+        out = torch.where(den > 1e-12, num / den.clamp_min(1e-12), torch.zeros_like(num))
+        return out.to(orig_dtype)
 

@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoftPool (ICCV 2021) vs. Adaptive MorphPool RGB — Presentación de Resultados</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow: hidden;
+            margin: 0;
+        }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        #slides-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .slide {
+            position: absolute;
+            width: 93%;
+            max-width: 1320px;
+            height: 86%;
+            background: linear-gradient(180deg, #1e293b 0%, #172033 100%);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+            padding: 2.1rem 2.9rem;
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.97);
+            transition: all 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .slide::-webkit-scrollbar { width: 6px; }
+        .slide::-webkit-scrollbar-thumb { background-color: #475569; border-radius: 3px; }
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+            z-index: 10;
+        }
+
+        #section-jumps {
+            position: absolute;
+            bottom: 1.1rem;
+            left: 2.8rem;
+            z-index: 50;
+            display: flex;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+        }
+        .jump-pill {
+            background-color: rgba(30, 41, 59, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 0.32rem 0.72rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .jump-pill:hover { color: #f8fafc; border-color: #38bdf8; }
+        .jump-pill.active-pill {
+            background-color: rgba(16, 185, 129, 0.18);
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.55);
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 1.05rem;
+            right: 2.8rem;
+            z-index: 50;
+            display: flex;
+            gap: 0.7rem;
+            align-items: center;
+        }
+        .nav-btn {
+            background-color: #334155;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: white;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover { background-color: #475569; transform: translateY(-1px); }
+        .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+        #progress-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #38bdf8, #10b981);
+            transition: width 0.3s ease;
+            z-index: 60;
+        }
+
+        .glass-card {
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 16px;
+        }
+        .table-clean th {
+            background: rgba(15, 23, 42, 0.85);
+            color: #94a3b8;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.65rem 0.75rem;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        .table-clean td {
+            padding: 0.62rem 0.75rem;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+<div id="progress-bar" style="width: 11%;"></div>
+
+<div id="slides-container">
+
+    <!-- SLIDE 1: PORTADA -->
+    <section class="slide active justify-between" data-section="Inicio">
+        <div class="flex items-center justify-between">
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30">
+                Avance de Tesis • Detección de Melanoma (ISIC)
+            </span>
+            <span class="text-xs text-slate-400 font-mono">Evaluación Empírica SOTA • 50 Épocas / Semilla</span>
+        </div>
+
+        <div class="my-auto max-w-4xl">
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight leading-tight text-white mb-5">
+                SoftPool <span class="text-sky-400">(ICCV 2021)</span> vs.<br>
+                <span class="text-emerald-400">Adaptive MorphPool RGB</span>
+            </h1>
+            <p class="text-lg text-slate-300 leading-relaxed mb-8">
+                Comparación controlada A/B orientada a maximizar la detección de melanomas
+                (<strong class="text-white">Verdaderos Positivos</strong>) y reducir los
+                <strong class="text-rose-300">Falsos Negativos</strong> aplicando el operador en la
+                <strong>primera capa de entrada</strong>.
+            </p>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="glass-card p-4">
+                    <div class="text-xs uppercase text-slate-400 font-semibold">Corridas Pareadas</div>
+                    <div class="text-3xl font-extrabold font-mono text-white mt-1">567</div>
+                    <div class="text-xs text-emerald-400 mt-1">A/B ceteris paribus</div>
+                </div>
+                <div class="glass-card p-4">
+                    <div class="text-xs uppercase text-slate-400 font-semibold">Descriptores $\phi$</div>
+                    <div class="text-3xl font-extrabold font-mono text-sky-300 mt-1">5</div>
+                    <div class="text-xs text-slate-400 mt-1">SMO, VAR, MEAN, MIN, ENT</div>
+                </div>
+                <div class="glass-card p-4">
+                    <div class="text-xs uppercase text-slate-400 font-semibold">Arquitecturas</div>
+                    <div class="text-3xl font-extrabold font-mono text-indigo-300 mt-1">3</div>
+                    <div class="text-xs text-slate-400 mt-1">CNN Simple, ResNet-18, VGG-16</div>
+                </div>
+                <div class="glass-card p-4">
+                    <div class="text-xs uppercase text-slate-400 font-semibold">Foco Clínico</div>
+                    <div class="text-2xl font-extrabold text-emerald-300 mt-1">↑ TP / ↓ FN</div>
+                    <div class="text-xs text-slate-400 mt-1">+ AUC-ROC &amp; t-test ($\alpha=0.05$)</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-700/60 pt-4">
+            <span>Usa las flechas <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-slate-200">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-slate-200">→</kbd> o los botones inferiores para navegar</span>
+            <span class="font-mono">1 / 9</span>
+        </div>
+    </section>
+
+    <!-- SLIDE 2: SOFTPOOL VS MORPHPOOL -->
+    <section class="slide" data-section="Métodos">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <span class="text-xs uppercase tracking-wider text-sky-400 font-bold">1. Fundamento</span>
+                <h2 class="text-3xl font-bold text-white">¿Cómo funciona SoftPool vs. MorphPool?</h2>
+            </div>
+            <span class="text-xs font-mono text-slate-400">2 / 9</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
+            <!-- SoftPool -->
+            <div class="glass-card p-6 border-sky-500/30">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xl font-bold text-sky-300">SoftPool2d (Baseline SOTA)</h3>
+                    <span class="text-xs px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 font-mono">Stergiou et al., ICCV 2021</span>
+                </div>
+                <ul class="space-y-2.5 text-sm text-slate-300 mb-4">
+                    <li>• <strong>Opera canal por canal (marginal):</strong> procesa R, G y B de forma independiente en cada ventana $2\times 2$.</li>
+                    <li>• <strong>Promedio ponderado exponencial (softmax local):</strong>
+                        <div class="my-2 p-2.5 rounded-lg bg-slate-900/70 text-center text-sky-200 text-xs">
+                            $$w_i = \frac{e^{a_i}}{\sum_{j \in R} e^{a_j}}, \qquad \tilde{a} = \sum_{i \in R} w_i \, a_i$$
+                        </div>
+                    </li>
+                    <li>• <strong>Implementación fiel (Sección S7):</strong> ejecuta en <code>FP32</code> exacto con cota exponencial (<code>clamp(80)</code>), no-negatividad y límite <code>tiny</code> para evitar <code>NaN</code>.</li>
+                    <li class="text-amber-300">• <strong>Efecto:</strong> al mezclar intensidades, <strong>interpola</strong> y puede crear colores RGB que no existían en la lesión original.</li>
+                </ul>
+            </div>
+
+            <!-- MorphPool -->
+            <div class="glass-card p-6 border-emerald-500/30">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xl font-bold text-emerald-300">Adaptive MorphPool RGB (Propuesta)</h3>
+                    <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 font-mono">Vectorial RGB</span>
+                </div>
+                <ul class="space-y-2.5 text-sm text-slate-300 mb-4">
+                    <li>• <strong>Opera de forma vectorial (RGB juntos):</strong> evalúa los 3 canales en conjunto para preservar la relación cromática real.</li>
+                    <li>• <strong>Peso estadístico adaptativo ($\phi \rightarrow \psi$):</strong> mide qué canal aporta más información en el dominio $\mathcal{D}_m$ (vecindad <code>W0</code> o sub-regiones <code>W1..W49</code>):
+                        <div class="my-2 grid grid-cols-5 gap-1.5 text-center font-mono text-xs">
+                            <div class="p-1.5 rounded bg-slate-900/70 text-emerald-300">SMO</div>
+                            <div class="p-1.5 rounded bg-slate-900/70 text-emerald-300">VAR</div>
+                            <div class="p-1.5 rounded bg-slate-900/70 text-emerald-300">MEAN</div>
+                            <div class="p-1.5 rounded bg-slate-900/70 text-emerald-300">MIN</div>
+                            <div class="p-1.5 rounded bg-slate-900/70 text-emerald-300">ENT</div>
+                        </div>
+                    </li>
+                    <li>• <strong>Selección del píxel ganador:</strong> ordena por $T(v) = \langle v, \psi \rangle$ y elige con <code>argmax</code> <strong>uno de los 4 píxeles reales</strong>.</li>
+                    <li class="text-emerald-300">• <strong>Efecto:</strong> <strong>0% colores falsos</strong>; conserva intacto el color dermatoscópico original.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="mt-3 p-3.5 rounded-xl bg-slate-900/70 border border-slate-700/60 text-xs text-slate-300 flex items-center justify-between">
+            <span><strong>Resumen intuitivo:</strong> SoftPool <em>combina</em> los 4 píxeles de cada ventana $2\times 2$; MorphPool <em>elige intacto</em> el píxel más representativo según la estadística del dominio.</span>
+            <span class="font-mono text-emerald-400">0 parámetros entrenables en ambos</span>
+        </div>
+    </section>
+
+    <!-- SLIDE 3: IMPLEMENTACIÓN EN LA PRIMERA CAPA -->
+    <section class="slide" data-section="Implementación">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <span class="text-xs uppercase tracking-wider text-sky-400 font-bold">2. Diseño Experimental</span>
+                <h2 class="text-3xl font-bold text-white">Cómo se implementó (solo en la capa de entrada)</h2>
+            </div>
+            <span class="text-xs font-mono text-slate-400">3 / 9</span>
+        </div>
+
+        <!-- Diagrama SVG simple -->
+        <div class="glass-card p-5 mb-5">
+            <svg viewBox="0 0 980 215" class="w-full h-auto">
+                <defs>
+                    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+                    </marker>
+                </defs>
+                <!-- Input -->
+                <rect x="15" y="62" width="165" height="90" rx="14" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+                <text x="97" y="98" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">Imagen RGB</text>
+                <text x="97" y="120" text-anchor="middle" fill="#94a3b8" font-size="12" font-family="JetBrains Mono">112×112 (Simple)</text>
+                <text x="97" y="138" text-anchor="middle" fill="#94a3b8" font-size="12" font-family="JetBrains Mono">224×224 (ResNet/VGG)</text>
+
+                <!-- Arrows to pools -->
+                <path d="M 180 92 L 245 55" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+                <path d="M 180 122 L 245 158" stroke="#10b981" stroke-width="2" marker-end="url(#arr)"/>
+
+                <!-- SoftPool -->
+                <rect x="250" y="16" width="235" height="72" rx="14" fill="#0c4a6e" fill-opacity="0.35" stroke="#38bdf8" stroke-width="1.8"/>
+                <text x="367" y="45" text-anchor="middle" fill="#7dd3fc" font-size="14" font-weight="700">Brazo Baseline: SoftPool2d</text>
+                <text x="367" y="67" text-anchor="middle" fill="#cbd5e1" font-size="12">Solo 1.ª capa (2×2, stride 2, FP32)</text>
+
+                <!-- MorphPool -->
+                <rect x="250" y="126" width="235" height="72" rx="14" fill="#064e3b" fill-opacity="0.35" stroke="#10b981" stroke-width="1.8"/>
+                <text x="367" y="155" text-anchor="middle" fill="#6ee7b7" font-size="14" font-weight="700">Brazo Propuesto: MorphPool</text>
+                <text x="367" y="177" text-anchor="middle" fill="#cbd5e1" font-size="12">Solo 1.ª capa (2×2, stride 2, FP32)</text>
+
+                <!-- Arrows to backbone -->
+                <path d="M 485 52 L 545 92" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+                <path d="M 485 162 L 545 122" stroke="#10b981" stroke-width="2" marker-end="url(#arr)"/>
+
+                <!-- Backbone -->
+                <rect x="550" y="50" width="225" height="114" rx="14" fill="#1e1b4b" fill-opacity="0.45" stroke="#818cf8" stroke-width="1.5"/>
+                <text x="662" y="83" text-anchor="middle" fill="#c7d2fe" font-size="14" font-weight="700">Backbone Idéntico</text>
+                <text x="662" y="106" text-anchor="middle" fill="#cbd5e1" font-size="12">• CNN Simple / ResNet-18 / VGG-16</text>
+                <text x="662" y="126" text-anchor="middle" fill="#cbd5e1" font-size="12">• Internas conservan MaxPool2d</text>
+                <text x="662" y="146" text-anchor="middle" fill="#a5b4fc" font-size="11">Mismos pesos iniciales y lotes</text>
+
+                <!-- Arrow to Eval -->
+                <path d="M 775 107 L 820 107" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr)"/>
+
+                <!-- Eval -->
+                <rect x="825" y="57" width="140" height="100" rx="14" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+                <text x="895" y="88" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Evaluación A/B</text>
+                <text x="895" y="110" text-anchor="middle" fill="#6ee7b7" font-size="12">TP / FN / FP / TN</text>
+                <text x="895" y="128" text-anchor="middle" fill="#cbd5e1" font-size="12">Sens, Spec, Acc</text>
+                <text x="895" y="146" text-anchor="middle" fill="#7dd3fc" font-size="12">AUC + t-test</text>
+            </svg>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-auto text-sm">
+            <div class="glass-card p-4">
+                <div class="text-sky-300 font-bold mb-1">¿Por qué solo en la 1.ª capa?</div>
+                <p class="text-slate-300 text-xs leading-relaxed">
+                    Porque <code>AdaptiveMorphPooling2d</code> está diseñado sobre el espacio físico de <strong>3 canales RGB</strong>. Aplicarlo únicamente a la entrada permite aislar limpiamente el efecto del submuestreo inicial manteniendo intacto el resto de la red.
+                </p>
+            </div>
+            <div class="glass-card p-4">
+                <div class="text-emerald-300 font-bold mb-1">Control estricto ceteris paribus</div>
+                <p class="text-slate-300 text-xs leading-relaxed">
+                    Como ambos operadores tienen <strong>0 parámetros entrenables</strong>, sus salidas iniciales se precalculan en <code>FP32</code>. Luego cada par se entrena <strong>50 épocas</strong> con idéntica semilla, inicialización y orden de lotes.
+                </p>
+            </div>
+            <div class="glass-card p-4">
+                <div class="text-indigo-300 font-bold mb-1">Diferencia entre backbones</div>
+                <p class="text-slate-300 text-xs leading-relaxed">
+                    <strong>CNN Simple:</strong> entrenada desde cero ($112\times 112$, 2 bloques conv).<br>
+                    <strong>ResNet-18 / VGG-16:</strong> preentrenadas ImageNet ($224\times 224$); ResNet usa bloques residuales y VGG encadena 3 <code>MaxPool2d</code> congelados.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 4: PANORAMA POR ARQUITECTURA -->
+    <section class="slide" data-section="Panorama">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">3. Visión Global (567 Corridas)</span>
+                <h2 class="text-3xl font-bold text-white">Hallazgo Principal: La arquitectura define el impacto</h2>
+            </div>
+            <span class="text-xs font-mono text-slate-400">4 / 9</span>
+        </div>
+
+        <div class="glass-card overflow-hidden mb-5">
+            <table class="w-full text-left table-clean">
+                <thead>
+                    <tr>
+                        <th>Arquitectura</th>
+                        <th>Descriptores</th>
+                        <th class="text-center">Corridas (N)</th>
+                        <th class="text-center">TP: SoftPool → MorphPool</th>
+                        <th class="text-center">ΔTP / ΔFN Clínico</th>
+                        <th class="text-center">ΔFP (Falsas Alarmas)</th>
+                        <th>Lectura Simple</th>
+                    </tr>
+                </thead>
+                <tbody class="font-mono">
+                    <tr>
+                        <td class="font-sans font-bold text-amber-300">CNN Simple (112×112)</td>
+                        <td class="font-sans text-slate-300">SMO, VAR, MEAN, ENT</td>
+                        <td class="text-center">209</td>
+                        <td class="text-center">76,014 → 75,193</td>
+                        <td class="text-center text-rose-400 font-bold">-821 TP / +821 FN</td>
+                        <td class="text-center text-emerald-400 font-bold">-1,672 FP</td>
+                        <td class="font-sans text-xs text-slate-300">Alta varianza en umbral 0.5; evita colapsos pero pierde TP.</td>
+                    </tr>
+                    <tr class="bg-emerald-500/10">
+                        <td class="font-sans font-bold text-emerald-300">ResNet-18 (224×224)</td>
+                        <td class="font-sans text-white">SMO, VAR, MEAN, MIN, ENT</td>
+                        <td class="text-center font-bold">250</td>
+                        <td class="text-center font-bold">101,853 → 102,296</td>
+                        <td class="text-center text-emerald-300 font-extrabold">+443 TP / -443 FN</td>
+                        <td class="text-center text-slate-300">+56 FP</td>
+                        <td class="font-sans text-xs text-emerald-200 font-semibold">Gana en los 5 descriptores: más melanomas y mejor AUC.</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans font-bold text-sky-300">VGG-16 (224×224)</td>
+                        <td class="font-sans text-slate-300">SMO, MEAN, ENT</td>
+                        <td class="text-center">108</td>
+                        <td class="text-center">43,869 → 43,774</td>
+                        <td class="text-center text-rose-300">-95 TP / +95 FN</td>
+                        <td class="text-center text-slate-300">+16 FP</td>
+                        <td class="font-sans text-xs text-slate-300">SoftPool gana en <code>archive</code>; MorphPool gana en <code>archive2</code> (+64 TP).</td>
+                    </tr>
+                    <tr class="bg-slate-900/70">
+                        <td class="font-sans font-bold text-indigo-300">Preentrenadas (ResNet+VGG)</td>
+                        <td class="font-sans text-slate-200">Todos</td>
+                        <td class="text-center font-bold">358</td>
+                        <td class="text-center">145,722 → 146,070</td>
+                        <td class="text-center text-emerald-300 font-bold">+348 TP / -348 FN</td>
+                        <td class="text-center text-slate-300">+72 FP</td>
+                        <td class="font-sans text-xs text-slate-200">Con extractores profundos, MorphPool detecta más melanomas.</td>
+                    </tr>
+                    <tr class="bg-slate-950/70">
+                        <td class="font-sans font-bold text-white">Total Global</td>
+                        <td class="font-sans text-slate-300">Todos</td>
+                        <td class="text-center font-bold">567</td>
+                        <td class="text-center">221,736 → 221,263</td>
+                        <td class="text-center text-slate-300">-473 TP / +473 FN</td>
+                        <td class="text-center text-emerald-400 font-bold">-1,600 FP</td>
+                        <td class="font-sans text-xs text-slate-400">El promedio bruto mezcla la caída de Simple con el salto de ResNet.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-auto">
+            <div class="glass-card p-4 border-amber-400/30">
+                <div class="text-amber-300 font-bold text-sm mb-1">¿Por qué cae en CNN Simple?</div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    El <strong>AUC-ROC</strong> global de Simple está empatado (~<code>0.936–0.967</code>), pero con un clasificador pequeño y umbral fijo <code>0.5</code>, SoftPool dispara más positivos (incluso colapsando su Especificidad al <code>5%–51%</code> en semillas puntuales) mientras MorphPool queda más conservador (<strong>-1,672 FP</strong>).
+                </p>
+            </div>
+            <div class="glass-card p-4 border-emerald-400/30">
+                <div class="text-emerald-300 font-bold text-sm mb-1">¿Por qué brilla en ResNet-18?</div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    En <strong>ResNet-18</strong> la varianza entre semillas cae por debajo del <code>1%–2%</code> y las conexiones residuales aprovechan la señal RGB sin colores falsos de MorphPool, logrando <strong>+443 melanomas detectados</strong> y mejor AUC en los 5 descriptores.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 5: RESNET-18 POR DESCRIPTOR -->
+    <section class="slide" data-section="ResNet-18">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">4. Desempeño en ResNet-18</span>
+                <h2 class="text-3xl font-bold text-white">ResNet-18: Victoria consistente en los 5 descriptores</h2>
+            </div>
+            <span class="text-xs font-mono text-slate-400">5 / 9</span>
+        </div>
+
+        <div class="glass-card overflow-hidden mb-5">
+            <table class="w-full text-left table-clean">
+                <thead>
+                    <tr>
+                        <th>Descriptor $\phi$</th>
+                        <th class="text-center">N</th>
+                        <th class="text-center">ΔTP / ΔFN</th>
+                        <th class="text-center">ΔFP</th>
+                        <th class="text-center">AUC (Soft → Morph)</th>
+                        <th>Significancia Estadística ($p &lt; 0.05$) y Destacados</th>
+                    </tr>
+                </thead>
+                <tbody class="font-mono">
+                    <tr class="bg-emerald-500/10">
+                        <td class="font-sans font-bold text-emerald-300">SMO (Suavidad)</td>
+                        <td class="text-center">80</td>
+                        <td class="text-center text-emerald-300 font-bold">+127 / -127</td>
+                        <td class="text-center text-emerald-300 font-bold">-90</td>
+                        <td class="text-center">0.9729 → <b>0.9741</b></td>
+                        <td class="font-sans text-xs text-slate-200">
+                            <span class="text-emerald-300 font-semibold">Global: Spec p=0.029, Acc p=0.0005, AUC p=0.0047.</span><br>
+                            <code>B2W49/archive2</code> (+65 TP, Sens p=0.017) • <code>B2W9/archive_2k</code> (Sens, Acc y AUC sig.).
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans font-bold text-sky-300">VAR (Varianza)</td>
+                        <td class="text-center">70</td>
+                        <td class="text-center text-emerald-300 font-bold">+114 / -114</td>
+                        <td class="text-center text-amber-300">+58</td>
+                        <td class="text-center">0.9737 → <b>0.9750</b></td>
+                        <td class="font-sans text-xs text-slate-200">
+                            <span class="text-emerald-300 font-semibold">Global: AUC p=0.0058.</span><br>
+                            <code>B3W0/archive2</code> 20 seeds (+50 TP, -18 FP, Sens p=0.022, Acc p=0.0002) • <code>B7W0</code> (+51 TP, Sens p=0.027).
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans font-bold text-indigo-300">MIN (Mínimo*)</td>
+                        <td class="text-center">40</td>
+                        <td class="text-center text-emerald-300 font-bold">+103 / -103</td>
+                        <td class="text-center text-amber-300">+46</td>
+                        <td class="text-center">0.9741 → <b>0.9755</b></td>
+                        <td class="font-sans text-xs text-slate-200">
+                            <span class="text-emerald-300 font-semibold">Global: Sens p=0.0498, AUC p=0.0102.</span><br>
+                            <code>B2W49/archive2</code> (+34 TP, 0 FP extra, Acc p=0.008, AUC p=0.005).
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans font-bold text-purple-300">MEAN (Media)</td>
+                        <td class="text-center">50</td>
+                        <td class="text-center text-emerald-300 font-bold">+64 / -64</td>
+                        <td class="text-center text-slate-300">+21</td>
+                        <td class="text-center">0.9732 → <b>0.9752</b></td>
+                        <td class="font-sans text-xs text-slate-200">
+                            <span class="text-emerald-300 font-semibold">Global: AUC p=0.0020.</span><br>
+                            Reduce FN en 4 de 5 dominios de <code>archive2</code> (destaca <code>B2W9</code>: +28 TP).
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans font-bold text-teal-300">ENT (Entropía)</td>
+                        <td class="text-center">10</td>
+                        <td class="text-center text-emerald-300 font-bold">+35 / -35</td>
+                        <td class="text-center text-slate-300">+21</td>
+                        <td class="text-center">0.9720 → <b>0.9745</b></td>
+                        <td class="font-sans text-xs text-slate-200">
+                            Probado en <code>B2W9/archive2</code>: gana/empata en <b>9/10 semillas</b> en TP/FN (8G-1E-1P) y 8/10 en AUC (p=0.065).
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-auto text-xs">
+            <div class="glass-card p-3.5 border-emerald-500/25">
+                <strong class="text-emerald-300">Mejor equilibrio clínico global: <code>SMO</code></strong> — Único descriptor que reduce simultáneamente Falsos Negativos (<code>-127</code>) y Falsos Positivos (<code>-90</code>) con significancia en Especificidad, Accuracy y AUC.
+            </div>
+            <div class="glass-card p-3.5 border-indigo-500/25">
+                <strong class="text-indigo-300">*Nota técnica sobre <code>MIN</code>:</strong> En tensores normalizados ImageNet, los mínimos son negativos y activan el respaldo uniforme $\psi=[1/3,1/3,1/3]$. Aun así, esa selección vectorial sin colores falsos supera significativamente a SoftPool.
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 6: ARCHIVE2 Y ENTROPÍA + ESTABILIDAD -->
+    <section class="slide" data-section="Archive2 &amp; ENT">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">5. Patrones Transversales</span>
+                <h2 class="text-3xl font-bold text-white">Consistencia en <code>archive2</code>, Entropía (<code>ENT</code>) y Estabilidad</h2>
+            </div>
+            <span class="text-xs font-mono text-slate-400">6 / 9</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 my-auto">
+            <!-- Card 1: archive2 -->
+            <div class="glass-card p-5 border-emerald-500/35 flex flex-col justify-between">
+                <div>
+                    <div class="text-xs uppercase text-emerald-400 font-bold mb-1">Dataset Grande (9,605 train)</div>
+                    <h3 class="text-2xl font-extrabold text-white mb-2">23 / 24 Experimentos</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                        En <code>archive2</code> sobre backbones preentrenados (<code>ResNet-18</code> + <code>VGG-16</code>), MorphPool reduce Falsos Negativos en <strong>23 de los 24 experimentos</strong> ejecutados:
+                    </p>
+                    <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-center font-mono">
+                        <div class="text-2xl font-extrabold text-emerald-300">+550 TP / -550 FN</div>
+                        <div class="text-[11px] text-slate-300 mt-0.5">Única excepción: ResNet MEAN B2W1 (-2 TP)</div>
+                    </div>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-3">Incluye 2/2 en VGG SMO (+22 TP) y 2/2 en VGG MEAN (+9 TP).</div>
+            </div>
+
+            <!-- Card 2: ENT -->
+            <div class="glass-card p-5 border-teal-500/35 flex flex-col justify-between">
+                <div>
+                    <div class="text-xs uppercase text-teal-400 font-bold mb-1">Descriptor ENT (B2W9)</div>
+                    <h3 class="text-2xl font-extrabold text-white mb-2">Alta Tasa de Victorias</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                        Al restituir la escala $[0,1]$ (0–255) sobre sub-regiones <code>B2W9</code>, <code>ENT</code> logra:
+                    </p>
+                    <ul class="space-y-2 text-xs text-slate-200">
+                        <li>• <strong>VGG-16 (5 HTML):</strong> <span class="text-emerald-300 font-mono font-bold">+33 TP</span> (<b>4G-1E-0P</b>, Acc 5/5, Sens <code>88.92→90.24%</code>, <b class="text-emerald-300">p=0.021</b>).</li>
+                        <li>• <strong>ResNet-18 (10 seeds):</strong> <span class="text-emerald-300 font-mono font-bold">+35 TP</span> (<b>8G-1E-1P</b>, AUC 8/10).</li>
+                        <li>• <strong>CNN Simple (10 seeds):</strong> <span class="text-emerald-300 font-mono font-bold">+36 TP</span> (<b>8G-0E-2P</b>).</li>
+                    </ul>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-3">En <code>VGG-16 B2W9</code> supera proporcionalmente a SMO (+6.6 vs +1.9 TP/seed).</div>
+            </div>
+
+            <!-- Card 3: Estabilidad -->
+            <div class="glass-card p-5 border-sky-500/35 flex flex-col justify-between">
+                <div>
+                    <div class="text-xs uppercase text-sky-400 font-bold mb-1">Robustez en CNN Simple</div>
+                    <h3 class="text-2xl font-extrabold text-white mb-2">Evita Colapsos de SoftPool</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                        En semillas difíciles de <code>CNN Simple</code>, SoftPool colapsa prediciendo casi todo como positivo; MorphPool estabiliza la frontera:
+                    </p>
+                    <ul class="space-y-1.5 text-[11px] font-mono text-slate-300">
+                        <li>• SMO B2W9 (s695): Spec <span class="text-rose-400">5.56%</span> → <span class="text-emerald-300">63.33%</span></li>
+                        <li>• SMO B5W0 (s912): Spec <span class="text-rose-400">8.06%</span> → <span class="text-emerald-300">42.50%</span></li>
+                        <li>• VAR B2W49 (s185): Spec <span class="text-rose-400">10.0%</span> → <span class="text-emerald-300">83.6%</span></li>
+                        <li>• SMO 11k_1 (s915): Spec <span class="text-rose-400">15.6%</span> → <span class="text-emerald-300">81.0%</span></li>
+                        <li>• VAR B7W0 (s825): Spec <span class="text-rose-400">22.2%</span> → <span class="text-emerald-300">93.8%</span></li>
+                    </ul>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-3">Total en CNN Simple: <strong>-1,672 FP</strong> menos que SoftPool.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 7: SÍNTESIS POR DESCRIPTOR -->
+    <section class="slide" data-section="Descriptores">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <span class="text-xs uppercase tracking-wider text-sky-400 font-bold">6. Síntesis Técnica</span>
+                <h2 class="text-3xl font-bold text-white">¿Qué descriptor $\phi$ conviene según el objetivo?</h2>
+            </div>
+            <span class="text-xs font-mono text-slate-400">7 / 9</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 my-auto">
+            <div class="glass-card p-5 border-l-4 border-emerald-400 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-lg font-bold text-emerald-300">SMO — Mejor balance clínico global</h3>
+                        <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">Sensibilidad + Especificidad</span>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        En <code>ResNet-18</code> (<code>80</code> corridas) es el <strong>único descriptor</strong> que mejora TP (<code>+127</code> / <code>-127 FN</code>) y a la vez recorta falsas alarmas (<code>-90 FP</code>), con significancia estadística global en <strong>Especificidad</strong> (<code>p=0.029</code>), <strong>Accuracy</strong> (<code>p=0.0005</code>) y <strong>AUC</strong> (<code>p=0.0047</code>).
+                    </p>
+                </div>
+                <div class="mt-3 text-xs text-slate-400 font-mono">Destacados: B2W49/archive2 (+65 TP) • B2W9/archive_2k (3 métricas sig.)</div>
+            </div>
+
+            <div class="glass-card p-5 border-l-4 border-sky-400 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-lg font-bold text-sky-300">VAR — Máxima detección en vecindad local</h3>
+                        <span class="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300">Varianza sin compresión</span>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Al no saturarse con valores normalizados ImageNet, logra <strong>+145 TP / -145 FN</strong> en <code>ResNet-18</code> sobre <code>archive2</code> (ganando en los 5 dominios probados) y mejora significativa global en <strong>AUC-ROC</strong> (<code>p=0.0058</code>).
+                    </p>
+                </div>
+                <div class="mt-3 text-xs text-slate-400 font-mono">Destacados: B3W0 20 seeds (Sens p=0.022, Acc p=0.0002) • B7W0 (+51 TP, Sens p=0.027)</div>
+            </div>
+
+            <div class="glass-card p-5 border-l-4 border-teal-400 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-lg font-bold text-teal-300">ENT — Mayor tasa de victorias en B2W9</h3>
+                        <span class="text-xs font-mono px-2 py-0.5 rounded bg-teal-500/15 text-teal-300">Entropía 0–255</span>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Restituye la escala <code>[0,1]</code> para medir textura real por histograma. En <code>B2W9/archive2</code> empata el 1.º lugar en TP en <code>ResNet-18</code> (<code>+35 TP</code>, <b>8/10 victorias</b>), logra <strong>Sensibilidad significativa</strong> en <code>VGG-16</code> (<code>p=0.021</code>, 0 derrotas) y gana <code>8/10</code> en <code>CNN Simple</code>.
+                    </p>
+                </div>
+                <div class="mt-3 text-xs text-slate-400 font-mono">Próximo paso clave: extender ENT a B2W1, B2W49 y B7W0 en ResNet-18</div>
+            </div>
+
+            <div class="glass-card p-5 border-l-4 border-purple-400 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-lg font-bold text-purple-300">MEAN &amp; MIN — Mejora consistente de AUC</h3>
+                        <span class="text-xs font-mono px-2 py-0.5 rounded bg-purple-500/15 text-purple-300">Sensibilidad al signo</span>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        <code>MEAN</code> supera el <code>AUC-ROC</code> de SoftPool en <strong>8 de 8 experimentos</strong> (<code>p=0.0007</code> global, <code>+64 TP</code> en ResNet). En <code>MIN</code> sobre ImageNet, los mínimos negativos activan el respaldo uniforme $\psi=[1/3,1/3,1/3]$, logrando igualmente <code>+103 TP</code> (<code>p=0.0498</code>) y AUC <code>p=0.0102</code>.
+                    </p>
+                </div>
+                <div class="mt-3 text-xs text-slate-400 font-mono">Nota: para evaluar MIN puro se recomienda restituir escala [0,1]</div>
+            </div>
+        </div>
+
+        <div class="mt-4 p-3.5 rounded-xl bg-slate-900/75 border border-slate-700/60 text-xs text-slate-300 flex items-center justify-between">
+            <span><strong>En resumen:</strong> <code>SMO</code> es el ganador global más equilibrado en <code>ResNet-18</code>; <code>VAR</code> lidera en vecindades locales (<code>W0</code>); y <code>ENT</code> muestra el mayor potencial por semilla en <code>B2W9</code>.</span>
+            <span class="font-mono text-emerald-400">5 descriptores evaluados</span>
+        </div>
+    </section>
+
+    <!-- SLIDE 8: CONCLUSIONES -->
+    <section class="slide" data-section="Conclusiones">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">7. Síntesis Ejecutiva</span>
+                <h2 class="text-3xl font-bold text-white">Conclusiones Principales</h2>
+            </div>
+            <span class="text-xs font-mono text-slate-400">8 / 9</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 my-auto">
+            <div class="glass-card p-5 border-emerald-500/35">
+                <div class="text-emerald-300 font-extrabold text-lg mb-2">1. MorphPool supera a SoftPool en ResNet-18</div>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                    En <strong>250 corridas</strong> con <code>ResNet-18</code>, MorphPool detecta <strong>+443 melanomas más (-443 FN)</strong> y mejora el <code>AUC-ROC</code> en los <strong>5 descriptores</strong>. La hipótesis de reducción de falsos negativos se valida claramente cuando existe un extractor profundo residual.
+                </p>
+            </div>
+
+            <div class="glass-card p-5 border-sky-500/35">
+                <div class="text-sky-300 font-extrabold text-lg mb-2">2. El volumen de datos potencia el beneficio</div>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                    Sobre el dataset grande <code>archive2</code> (9,605 imágenes train) en redes preentrenadas (<code>ResNet-18</code> y <code>VGG-16</code>), MorphPool reduce los Falsos Negativos en <strong>23 de 24 experimentos</strong> (<strong>+550 TP</strong> acumulados). En datasets pequeños (~2.6k) como <code>archive</code> con <code>VGG-16</code> o <code>CNN Simple</code>, <code>SoftPool</code> mantiene ventaja en sensibilidad.
+                </p>
+            </div>
+
+            <div class="glass-card p-5 border-amber-500/35">
+                <div class="text-amber-300 font-extrabold text-lg mb-2">3. En CNN Simple aporta estabilidad, no más TP</div>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                    Con una CNN superficial ($112\times 112$, umbral fijo <code>0.5</code>), ambos métodos empatan en <code>AUC-ROC</code>, pero SoftPool tiende a sesgarse hacia positivos (colapsos de especificidad) mientras MorphPool recorta <strong>-1,672 FP</strong> a costa de <strong>-821 TP</strong>.
+                </p>
+            </div>
+
+            <div class="glass-card p-5 border-indigo-500/35">
+                <div class="text-indigo-300 font-extrabold text-lg mb-2">4. Mejores configuraciones recomendadas</div>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                    • <strong><code>SMO</code> (B2W9 / B2W49):</strong> equilibrio óptimo entre más TP y menos FP.<br>
+                    • <strong><code>VAR</code> (B3W0 / B7W0):</strong> máxima sensibilidad local en ResNet-18.<br>
+                    • <strong><code>ENT</code> (B2W9):</strong> gran consistencia por semilla en ResNet-18 y VGG-16 (<code>p=0.021</code>).
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 9: TRABAJO FUTURO -->
+    <section class="slide" data-section="Trabajo Futuro">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <span class="text-xs uppercase tracking-wider text-indigo-400 font-bold">8. Proyección</span>
+                <h2 class="text-3xl font-bold text-white">Trabajo Futuro: MorphPool en Todas las Capas de la Red</h2>
+            </div>
+            <span class="text-xs font-mono text-slate-400">9 / 9</span>
+        </div>
+
+        <div class="glass-card p-5 mb-5 border-indigo-500/35">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center text-center">
+                <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-700">
+                    <div class="text-xs uppercase text-slate-400 font-bold">Implementación Actual</div>
+                    <div class="text-base font-bold text-sky-300 mt-1">Solo Capa de Entrada (RGB)</div>
+                    <div class="text-xs text-slate-300 mt-2 font-mono">
+                        [MorphPool 3ch] → Conv + <span class="text-amber-300">MaxPool2d</span> → Conv + <span class="text-amber-300">MaxPool2d</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-2">En VGG-16 quedan 3 <code>MaxPool2d</code> congelados internos.</p>
+                </div>
+
+                <div class="text-3xl font-extrabold text-emerald-400">⟶</div>
+
+                <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-400/40">
+                    <div class="text-xs uppercase text-emerald-300 font-bold">Trabajo Futuro Propuesto</div>
+                    <div class="text-base font-bold text-white mt-1">Red Completa (Full-Network MorphPool)</div>
+                    <div class="text-xs text-emerald-200 mt-2 font-mono">
+                        [MorphPool 3ch] → Conv + <span class="text-emerald-300 font-bold">MorphPool-C</span> → Conv + <span class="text-emerald-300 font-bold">MorphPool-C</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 mt-2">Reemplaza todos los <code>MaxPool2d</code> internos sobre mapas de $C$ canales.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-auto text-xs">
+            <div class="glass-card p-4">
+                <div class="text-emerald-300 font-bold text-sm mb-1.5">1. Generalización vectorial a $C$ canales</div>
+                <p class="text-slate-300 leading-relaxed">
+                    Extender <code>AdaptiveMorphPooling2d</code> de $C=3$ a $C$ mapas de activación (<code>32, 64, 128, 256, 512</code>): en cada ventana $2\times 2$ se evalúa $\phi$ por canal o grupo de filtros y se selecciona el <strong>vector completo de activaciones reales $\mathbf{f} \in \mathbb{R}^C$</strong> sin mezclar respuestas entre filtros.
+                </p>
+            </div>
+            <div class="glass-card p-4">
+                <div class="text-sky-300 font-bold text-sm mb-1.5">2. Comparativa justa Full-Network</div>
+                <p class="text-slate-300 leading-relaxed">
+                    Enfrentar <strong>MorphPool completo</strong> vs. <strong>SoftPool completo</strong> en todas las etapas de submuestreo de <code>CNN Simple</code>, <code>ResNet-18</code> y <code>VGG-16</code> (desbloqueando o sustituyendo los <code>MaxPool2d</code> de <code>VGG-16</code> donde hoy se pierde parte del efecto inicial).
+                </p>
+            </div>
+            <div class="glass-card p-4">
+                <div class="text-indigo-300 font-bold text-sm mb-1.5">3. Extensiones complementarias</div>
+                <p class="text-slate-300 leading-relaxed">
+                    • Completar la matriz de <strong><code>ENT</code></strong> en <code>ResNet-18</code> y <code>VGG-16</code>.<br>
+                    • Calibrar el umbral clínico (curva ROC / Youden) en <code>CNN Simple</code> para no depender del corte fijo <code>0.5</code>.<br>
+                    • Consolidar la comparativa con <code>MaxBlurPool</code>, <code>MixedPool</code>, <code>GatedPool</code> y <code>TreePool</code>.
+                </p>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<!-- Navegación rápida por secciones -->
+<div id="section-jumps"></div>
+
+<!-- Controles -->
+<div id="controls">
+    <span id="slide-counter" class="text-xs font-mono text-slate-400 mr-1">1 / 9</span>
+    <button id="prev-btn" class="nav-btn" title="Anterior (←)">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/></svg>
+    </button>
+    <button id="next-btn" class="nav-btn" title="Siguiente (→)">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/></svg>
+    </button>
+</div>
+
+<script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const jumpsContainer = document.getElementById('section-jumps');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const counter = document.getElementById('slide-counter');
+    const progressBar = document.getElementById('progress-bar');
+    let current = 0;
+
+    // Build jump pills
+    const pills = slides.map((s, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'jump-pill';
+        btn.textContent = s.dataset.section || `Slide ${idx + 1}`;
+        btn.addEventListener('click', () => goTo(idx));
+        jumpsContainer.appendChild(btn);
+        return btn;
+    });
+
+    function goTo(idx) {
+        if (idx < 0 || idx >= slides.length) return;
+        slides[current].classList.remove('active');
+        pills[current].classList.remove('active-pill');
+        current = idx;
+        slides[current].classList.add('active');
+        pills[current].classList.add('active-pill');
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === slides.length - 1;
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+    }
+
+    prevBtn.addEventListener('click', () => goTo(current - 1));
+    nextBtn.addEventListener('click', () => goTo(current + 1));
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+            e.preventDefault();
+            goTo(current + 1);
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            goTo(current - 1);
+        }
+    });
+
+    goTo(0);
+</script>
+</body>
+</html>

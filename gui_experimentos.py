@@ -31,6 +31,15 @@ POOL_OPTIONS = [
     ("gated", "gated — GatedPool2d SOTA (Lee et al., AISTATS 2016)"),
     ("tree2", "tree2 — TreePool2d 2-Level SOTA (Lee et al., AISTATS 2016)"),
     ("tree3", "tree3 — TreePool2d 3-Level SOTA (Lee et al., AISTATS 2016)"),
+    ("dpp_sym", "dpp_sym — Lite-DPP Simétrico SOTA (Saeedan et al., CVPR 2018)"),
+    ("dpp_asym", "dpp_asym — Lite-DPP Asimétrico SOTA (Saeedan et al., CVPR 2018)"),
+    ("stochastic", "stochastic — StochasticPool2d SOTA (Zeiler & Fergus, ICLR 2013)"),
+]
+
+POOL_SCOPE_OPTIONS = [
+    ("first", "first — Solo Capa 1 RGB (Estándar Ceteris Paribus)"),
+    ("all", "all — Todas las capas (3 capas en CNN Simple)"),
+    ("hybrid", "hybrid — MorphPool Capa 1 RGB + SOTA en internas (CNN Simple)"),
 ]
 
 METRIC_OPTIONS = [
@@ -170,6 +179,7 @@ class MorphPoolExperimentGUI:
         self.dataset_var = tk.StringVar(value="archive")
         self.model_var = tk.StringVar(value=MODEL_OPTIONS[0][1])
         self.pool_var = tk.StringVar(value=POOL_OPTIONS[0][1])
+        self.pool_scope_var = tk.StringVar(value=POOL_SCOPE_OPTIONS[0][1])
         self.metric_var = tk.StringVar(value=METRIC_OPTIONS[0][1])
         self.partition_var = tk.StringVar(value=PARTITION_OPTIONS[3][1])  # W9 por defecto para mostrar la nueva opción
         self.window_var = tk.StringVar(value=WINDOW_OPTIONS[0][1])     # 2x2
@@ -272,6 +282,14 @@ class MorphPoolExperimentGUI:
         )
         self.pool_combo.grid(row=row, column=1, columnspan=2, sticky="ew", pady=4)
         self.pool_combo.bind("<<ComboboxSelected>>", self._on_any_param_change)
+        row += 1
+
+        ttk.Label(form, text="Alcance (--pool-scope):", style="Field.TLabel").grid(row=row, column=0, sticky="w", pady=4)
+        self.pool_scope_combo = ttk.Combobox(
+            form, textvariable=self.pool_scope_var, state="readonly", values=[label for _, label in POOL_SCOPE_OPTIONS]
+        )
+        self.pool_scope_combo.grid(row=row, column=1, columnspan=2, sticky="ew", pady=4)
+        self.pool_scope_combo.bind("<<ComboboxSelected>>", self._on_any_param_change)
         row += 1
 
         ttk.Separator(form, orient="horizontal").grid(row=row, column=0, columnspan=3, sticky="ew", pady=10)
@@ -537,6 +555,7 @@ class MorphPoolExperimentGUI:
         dataset = self.dataset_var.get().strip() or "archive"
         model = self._extract_code(self.model_var.get(), MODEL_OPTIONS, "simple")
         pool = self._extract_code(self.pool_var.get(), POOL_OPTIONS, "max")
+        pool_scope = self._extract_code(self.pool_scope_var.get(), POOL_SCOPE_OPTIONS, "first")
         metric = self._extract_code(self.metric_var.get(), METRIC_OPTIONS, "SMO")
         partition = self._extract_code(self.partition_var.get(), PARTITION_OPTIONS, "W0")
         window = self._extract_code(self.window_var.get(), WINDOW_OPTIONS, "2")
@@ -558,6 +577,7 @@ class MorphPoolExperimentGUI:
             "dataset": dataset,
             "model": model,
             "pool": pool,
+            "pool_scope": pool_scope,
             "metric": metric,
             "partition": partition,
             "window": window,
@@ -684,12 +704,27 @@ class MorphPoolExperimentGUI:
                 f"para calcular ψ en el pooling 2×2 (uniendo sub-regiones vecinas si el 2×2 pisa el borde)."
             )
 
-        # Advertencia metodológica ImageNet
-        if p["model"] != "simple" and p["metric"] not in ("SMO", "VAR", "ENT"):
-            self.norm_warning_var.set(
-                f"⚠ Nota metodológica: {p['model'].upper()} normaliza con ImageNet (valores negativos). "
-                f"Se recomienda priorizar SMO, VAR o ENT para invarianza entre arquitecturas."
+        # Sincronizar selector de alcance (--pool-scope solo aplica a simple)
+        if p["model"] != "simple":
+            self.pool_scope_var.set(POOL_SCOPE_OPTIONS[0][1])
+            self.pool_scope_combo.configure(state="disabled")
+        else:
+            self.pool_scope_combo.configure(state="readonly")
+
+        # Advertencia metodológica ImageNet / StochasticPool
+        warnings = []
+        if p["model"] != "simple" and p["pool"] == "stochastic":
+            warnings.append(
+                "⛔ StochasticPool2d exige entradas no negativas (>= 0) y no es compatible con "
+                f"{p['model'].upper()} (normalización ImageNet negativa). Use 'simple' o elija 'dpp_sym'."
             )
+        if p["model"] != "simple" and p["metric"] not in ("SMO", "VAR", "ENT"):
+            warnings.append(
+                f"⚠ Nota metodológica: {p['model'].upper()} normaliza con ImageNet (valores negativos). "
+                "Se recomienda priorizar SMO, VAR o ENT para invarianza entre arquitecturas."
+            )
+        if warnings:
+            self.norm_warning_var.set("\n".join(warnings))
             self.warn_frame.grid()
         else:
             self.warn_frame.grid_remove()
@@ -699,7 +734,8 @@ class MorphPoolExperimentGUI:
             ds_clean = os.path.basename(os.path.normpath(p["dataset"])).replace(" ", "_")
             ep_tag = "-".join(p["epochs"]) + "ep"
             pool_tag = "" if p["pool"] == "max" else f"_vs_{p['pool']}"
-            auto_name = f"{p['model']}_{p['metric']}_{short_code}_{ds_clean}_{ep_tag}{pool_tag}.html"
+            scope_tag = "" if p["pool_scope"] == "first" else f"_{p['pool_scope']}"
+            auto_name = f"{p['model']}_{p['metric']}_{short_code}_{ds_clean}_{ep_tag}{pool_tag}{scope_tag}.html"
             self.output_var.set(auto_name)
 
         # Construir comando CLI
@@ -716,6 +752,8 @@ class MorphPoolExperimentGUI:
             "--stat-window", p["window"],
             "-d", p["dataset"],
         ]
+        if p["model"] == "simple" and p["pool_scope"] != "first":
+            args += ["--pool-scope", p["pool_scope"]]
         if len(p["epochs"]) == 1:
             args += ["-e", p["epochs"][0]]
         else:

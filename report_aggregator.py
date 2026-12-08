@@ -151,9 +151,19 @@ def aggregate_report(results, output_path="reporte_agregado_semillas.html", conf
             "tree2": "TreePool 2-Level (AISTATS 2016)",
             "tree3": "TreePool 3-Level (AISTATS 2016)",
         }[pool_raw]
+    elif pool_raw in ("dpp_sym", "dpp_asym", "dpp"):
+        pool_label_short = {
+            "dpp": "Lite-DPP Sym (CVPR 2018)",
+            "dpp_sym": "Lite-DPP Sym (CVPR 2018)",
+            "dpp_asym": "Lite-DPP Asym (CVPR 2018)",
+        }[pool_raw]
+    elif pool_raw == "stochastic":
+        pool_label_short = "StochasticPool (ICLR 2013)"
     else:
         pool_label_short = pool_raw.upper()
-    pool_title = f"{pool_label_short} vs Morph"
+    scope_raw = str(config.get("pool_scope", "first")).lower()
+    scope_tag = "" if scope_raw == "first" else f" [{scope_raw}]"
+    pool_title = f"{pool_label_short} vs Morph{scope_tag}"
     metric_name = config.get("metric", "SMO")
     stat_win = config.get("stat_window", "2")
     partition_name = config.get("partition", "W0")

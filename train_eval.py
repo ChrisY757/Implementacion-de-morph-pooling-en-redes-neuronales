@@ -13,7 +13,7 @@ from torchvision import datasets, transforms
 from sklearn.metrics import accuracy_score, recall_score, roc_auc_score, confusion_matrix, roc_curve
 
 import argparse
-from morph_pool_layer import normalize_partition, format_domain_label
+from morph_pool_layer import normalize_partition, format_domain_label, StochasticPool2d
 from models import CNNClassifier, PretrainedWithPool
 from report_generator import generate_html_report
 from report_aggregator import aggregate_report
@@ -103,8 +103,26 @@ def parse_args():
         "--pool",
         type=str,
         default="max",
-        choices=["max", "avg", "soft", "maxblur", "mixed", "gated", "tree2", "tree3"],
-        help="Pooling baseline/rival SOTA: max, avg, soft (ICCV 2021), maxblur (ICML 2019), mixed, gated, tree2 o tree3 (AISTATS 2016). El propuesto siempre es morph."
+        choices=[
+            "max", "avg", "soft", "maxblur",
+            "mixed", "gated", "tree2", "tree3",
+            "dpp_sym", "dpp_asym", "stochastic",
+        ],
+        help=(
+            "Pooling baseline/rival SOTA: max, avg, soft (ICCV 2021), maxblur (ICML 2019), "
+            "mixed/gated/tree2/tree3 (AISTATS 2016), dpp_sym/dpp_asym (CVPR 2018) o "
+            "stochastic (ICLR 2013, solo simple). El propuesto siempre es morph."
+        )
+    )
+    parser.add_argument(
+        "--pool-scope",
+        type=str,
+        default="first",
+        choices=["first", "all", "hybrid"],
+        help=(
+            "Alcance del pooling en CNN simple: 'first' (solo capa 1 RGB, default), "
+            "'all' (las 3 capas de pooling), 'hybrid' (MorphPool/SOTA en capa 1 + SOTA en internas)."
+        )
     )
     parser.add_argument(
         "--blur-size",
@@ -276,11 +294,12 @@ def _precompute_static_features(model, model_name, images_tensor, batch_size, de
     return out_tensor
 
 
-def _build_model(model_name, pool_type, use_morph, metric, stat_window, partition, blur_size=3):
+def _build_model(model_name, pool_type, use_morph, metric, stat_window, partition, blur_size=3, pool_scope="first"):
     if model_name == "simple":
         return CNNClassifier(
             use_morph_pool=use_morph, metric=metric,
-            stat_window=stat_window, pool_type=pool_type, partition=partition, blur_size=blur_size
+            stat_window=stat_window, pool_type=pool_type, partition=partition,
+            blur_size=blur_size, pool_scope=pool_scope,
         ).to(DEVICE)
     return PretrainedWithPool(
         model_name, use_morph=use_morph, metric=metric,
@@ -290,9 +309,12 @@ def _build_model(model_name, pool_type, use_morph, metric, stat_window, partitio
 
 def run_experiment(model_name, pool_type, use_morph, name, epochs, batch_size, lr,
                    metric, stat_window, train_dataset, test_dataset, seed=42,
-                   partition="W0", use_amp=False, precomputed=None, blur_size=3):
+                   partition="W0", use_amp=False, precomputed=None, blur_size=3, pool_scope="first"):
     set_seed(seed)
-    model = _build_model(model_name, pool_type, use_morph, metric, stat_window, partition, blur_size=blur_size)
+    model = _build_model(
+        model_name, pool_type, use_morph, metric, stat_window, partition,
+        blur_size=blur_size, pool_scope=pool_scope
+    )
 
     total_params = sum(p.numel() for p in model.parameters())
     trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
@@ -301,29 +323,45 @@ def run_experiment(model_name, pool_type, use_morph, name, epochs, batch_size, l
 
     criterion = nn.BCEWithLogitsLoss()
     use_foreach = DEVICE.type in ("cuda", "cpu")
-    optimizer = optim.AdamW(filter(lambda p: p.requires_grad, model.parameters()), lr=lr, foreach=use_foreach)
+    # Desactivar weight_decay en parámetros del operador de pooling (requisito explícito de DPP CVPR 2018
+    # y práctica justa para Mixed/Gated/Tree).
+    pool_params = model.pooling_parameters() if hasattr(model, "pooling_parameters") else [
+        p for p in model.pool.parameters() if p.requires_grad
+    ]
+    pool_param_ids = {id(p) for p in pool_params}
+    other_params = [p for p in model.parameters() if p.requires_grad and id(p) not in pool_param_ids]
+    opt_groups = []
+    if other_params:
+        opt_groups.append({"params": other_params})
+    if pool_params:
+        opt_groups.append({"params": pool_params, "weight_decay": 0.0})
+    optimizer = optim.AdamW(opt_groups, lr=lr, foreach=use_foreach)
     scaler = torch.amp.GradScaler("cuda", enabled=(use_amp and DEVICE.type == "cuda"))
 
     print(f"\n================ Ejecutando: {name} ({epochs} épocas | Seed: {seed}) ================")
     start_time = time.time()
 
     has_trainable_pool = any(p.requires_grad for p in model.pool.parameters())
+    is_stochastic_pool = isinstance(model.pool, StochasticPool2d)
+    bypass_precompute = has_trainable_pool or is_stochastic_pool
 
     own_precomputed = False
-    if has_trainable_pool:
-        # El pooling tiene parámetros entrenables (Mixed/Gated/Tree): no se puede precomputar su salida,
-        # pero alojamos las imágenes de entrada en VRAM si caben para acelerar el entrenamiento.
+    if bypass_precompute:
+        # El pooling tiene parámetros entrenables (Mixed/Gated/Tree/DPP) o muestreo estocástico por época:
+        # no se puede precomputar su salida, pero alojamos las imágenes de entrada en VRAM si caben.
         train_bytes = train_dataset.images.numel() * train_dataset.images.element_size()
         test_bytes = test_dataset.images.numel() * test_dataset.images.element_size()
         if _can_store_in_vram(train_bytes + test_bytes, reserve_gb=2.2):
             own_precomputed = True
             train_x = train_dataset.images.to(DEVICE, non_blocking=True)
             test_x = test_dataset.images.to(DEVICE, non_blocking=True)
-            print(" -> Pooling entrenable detectado: imágenes alojadas en VRAM GPU (gradiente activo en model.pool).")
+            reason = "estocástico por época" if is_stochastic_pool else "entrenable (gradiente activo en model.pool)"
+            print(f" -> Pooling {reason}: imágenes alojadas en VRAM GPU.")
         else:
             train_x = train_dataset.images
             test_x = test_dataset.images
-            print(" -> Pooling entrenable detectado: entrenando end-to-end desde RAM (gradiente activo en model.pool).")
+            reason = "estocástico por época" if is_stochastic_pool else "entrenable (gradiente activo en model.pool)"
+            print(f" -> Pooling {reason}: ejecutando end-to-end desde RAM.")
     elif precomputed is not None:
         train_x, test_x = precomputed
         loc_label = "VRAM GPU" if train_x.is_cuda else "RAM"
@@ -367,7 +405,7 @@ def run_experiment(model_name, pool_type, use_morph, name, epochs, batch_size, l
 
             optimizer.zero_grad(set_to_none=True)
             with torch.amp.autocast("cuda", dtype=torch.float16, enabled=(use_amp and DEVICE.type == "cuda")):
-                if has_trainable_pool:
+                if bypass_precompute:
                     outputs = model(images)
                 elif model_name == "simple":
                     outputs = model.classifier(model.features(images))
@@ -398,7 +436,7 @@ def run_experiment(model_name, pool_type, use_morph, name, epochs, batch_size, l
         for i in range(0, test_size, eval_step):
             images = test_x[i:i + eval_step] if test_x.is_cuda else test_x[i:i + eval_step].to(DEVICE, non_blocking=True)
             with torch.amp.autocast("cuda", dtype=torch.float16, enabled=(use_amp and DEVICE.type == "cuda")):
-                if has_trainable_pool:
+                if bypass_precompute:
                     outputs = model(images)
                 elif model_name == "simple":
                     outputs = model.classifier(model.features(images))
@@ -495,9 +533,19 @@ if __name__ == '__main__':
     print("\n" + "="*65)
     print(f" INICIO DEL EXPERIMENTO COMPARATIVO A/B (MELANOMA) - {args.model.upper()}")
     print(f" Dataset: {dataset_label} | Épocas: {epochs_list} | Batch Size: {batch_size} | LR: {lr}")
-    print(f" Métrica: {args.metric} | Dominio: {domain_label} | Pool Baseline: {args.pool.upper()} | Seeds: {seeds_list}")
+    print(f" Métrica: {args.metric} | Dominio: {domain_label} | Pool Baseline: {args.pool.upper()} (scope={args.pool_scope}) | Seeds: {seeds_list}")
     print(f" Dispositivo: {DEVICE_NAME} | Precisión: {'AMP FP16 (Tensor Cores)' if use_amp else 'FP32'}")
     print("="*65)
+
+    if args.model != "simple" and args.pool_scope != "first":
+        print("\n[!] Error metodológico: --pool-scope ('all' o 'hybrid') aplica únicamente a --model simple.")
+        print("    En modelos preentrenados (resnet18 / vgg16), las capas internas pertenecen al backbone ImageNet.\n")
+        exit(1)
+
+    if args.model != "simple" and args.pool == "stochastic":
+        print("\n[!] Error metodológico: StochasticPool2d (ICLR 2013) requiere entradas no negativas (>= 0).")
+        print("    resnet18 y vgg16 normalizan con ImageNet (valores negativos). Use --model simple o elija dpp_sym / gated.\n")
+        exit(1)
 
     if args.model != "simple" and args.metric not in ("SMO", "VAR", "ENT"):
         print(f"\n[!] ADVERTENCIA METODOLÓGICA: '{args.metric}' se evalúa sobre tensores normalizados con ImageNet")
@@ -519,22 +567,31 @@ if __name__ == '__main__':
     # Precalcular UNA SOLA VEZ las características estáticas para Baseline (si no es entrenable) y MorphPool
     print("\n=== PRECALCULANDO CARACTERÍSTICAS ESTÁTICAS EN VRAM/RAM (1 sola vez para todas las semillas) ===")
     t_pre0 = time.time()
-    baseline_is_trainable = args.pool in ("mixed", "gated", "tree2", "tree3")
-    if baseline_is_trainable:
+    baseline_cannot_precompute = args.pool in (
+        "mixed", "gated", "tree2", "tree3", "dpp_sym", "dpp_asym", "stochastic"
+    )
+    if baseline_cannot_precompute:
         base_train_x, base_test_x = None, None
-        print(f" -> Baseline '{args.pool}' tiene parámetros entrenables: se entrenará end-to-end por gradiente en cada semilla.")
+        print(f" -> Baseline '{args.pool}' requiere ejecución dinámica por época (sin precomputación estática).")
     else:
-        tmp_base_model = _build_model(args.model, args.pool, False, args.metric, stat_window, partition_norm, blur_size=args.blur_size)
+        tmp_base_model = _build_model(
+            args.model, args.pool, False, args.metric, stat_window, partition_norm,
+            blur_size=args.blur_size, pool_scope=args.pool_scope
+        )
         base_train_x = _precompute_static_features(tmp_base_model, args.model, train_dataset.images, batch_size, desc="Baseline Train", use_amp=use_amp)
         base_test_x = _precompute_static_features(tmp_base_model, args.model, test_dataset.images, batch_size, desc="Baseline Test", use_amp=use_amp)
         del tmp_base_model
 
-    tmp_prop_model = _build_model(args.model, "morph", True, args.metric, stat_window, partition_norm, blur_size=args.blur_size)
+    tmp_prop_model = _build_model(
+        args.model, args.pool if args.pool_scope == "hybrid" else "morph", True,
+        args.metric, stat_window, partition_norm,
+        blur_size=args.blur_size, pool_scope=args.pool_scope
+    )
     prop_train_x = _precompute_static_features(tmp_prop_model, args.model, train_dataset.images, batch_size, desc="MorphPool Train", use_amp=use_amp)
     prop_test_x = _precompute_static_features(tmp_prop_model, args.model, test_dataset.images, batch_size, desc="MorphPool Test", use_amp=use_amp)
     del tmp_prop_model
 
-    if not baseline_is_trainable:
+    if not baseline_cannot_precompute:
         # Liberar los tensores crudos 224x224 de la RAM de sistema (libera hasta 6.6 GB en Colab!)
         train_dataset.images = None
         test_dataset.images = None
@@ -559,8 +616,12 @@ if __name__ == '__main__':
         "gated": "GatedPool2d (AISTATS 2016) RGB",
         "tree2": "TreePool2d-2L (AISTATS 2016) RGB",
         "tree3": "TreePool2d-3L (AISTATS 2016) RGB",
+        "dpp_sym": "Lite-DPP Sym (CVPR 2018) RGB",
+        "dpp_asym": "Lite-DPP Asym (CVPR 2018) RGB",
+        "stochastic": "StochasticPool2d (ICLR 2013) RGB",
     }
     pool_display = pool_display_map.get(args.pool, f"{args.pool.upper()}Pool RGB")
+    scope_suffix = "" if args.pool_scope == "first" else f" [{args.pool_scope}]"
 
     for ep in epochs_list:
         ep_results = []
@@ -570,7 +631,7 @@ if __name__ == '__main__':
                 model_name=args.model,
                 pool_type=args.pool,
                 use_morph=False,
-                name=f"Baseline ({args.model.upper()} + {pool_display})",
+                name=f"Baseline ({args.model.upper()} + {pool_display}{scope_suffix})",
                 epochs=ep,
                 batch_size=batch_size,
                 lr=lr,
@@ -582,14 +643,16 @@ if __name__ == '__main__':
                 partition=partition_norm,
                 use_amp=use_amp,
                 precomputed=(base_train_x, base_test_x),
-                blur_size=args.blur_size
+                blur_size=args.blur_size,
+                pool_scope=args.pool_scope,
             )
 
+            prop_pool_type = args.pool if args.pool_scope == "hybrid" else "morph"
             proposed_results = run_experiment(
                 model_name=args.model,
-                pool_type="morph",
+                pool_type=prop_pool_type,
                 use_morph=True,
-                name=f"Propuesto ({args.model.upper()} + MorphPool {args.metric} {short_domain_tag})",
+                name=f"Propuesto ({args.model.upper()} + MorphPool {args.metric} {short_domain_tag}{scope_suffix})",
                 epochs=ep,
                 batch_size=batch_size,
                 lr=lr,
@@ -600,7 +663,9 @@ if __name__ == '__main__':
                 seed=seed,
                 partition=partition_norm,
                 use_amp=use_amp,
-                precomputed=(prop_train_x, prop_test_x)
+                precomputed=(prop_train_x, prop_test_x),
+                blur_size=args.blur_size,
+                pool_scope=args.pool_scope,
             )
 
             run_output = (
@@ -611,6 +676,7 @@ if __name__ == '__main__':
                 "dataset": f"ISIC ({dataset_label})",
                 "model": args.model,
                 "pool": args.pool,
+                "pool_scope": args.pool_scope,
                 "blur_size": args.blur_size,
                 "seed": seed,
                 "batch_size": batch_size,
@@ -655,6 +721,7 @@ if __name__ == '__main__':
                     "dataset": f"ISIC ({dataset_label})",
                     "model": args.model,
                     "pool": args.pool,
+                    "pool_scope": args.pool_scope,
                     "blur_size": args.blur_size,
                     "epochs": ep,
                     "metric": args.metric,

@@ -124,8 +124,20 @@ def generate_html_report(baseline, proposed, config, output_path="reporte_experi
             "tree3": "TreePool 3-Level (AISTATS 2016)",
         }
         pool_tag = f"{mgt_names[pool_code]} vs Morph"
+    elif pool_code in ("dpp_sym", "dpp_asym", "dpp"):
+        dpp_names = {
+            "dpp": "Lite-DPP Sym (CVPR 2018)",
+            "dpp_sym": "Lite-DPP Sym (CVPR 2018)",
+            "dpp_asym": "Lite-DPP Asym (CVPR 2018)",
+        }
+        pool_tag = f"{dpp_names[pool_code]} vs Morph"
+    elif pool_code == "stochastic":
+        pool_tag = "StochasticPool (ICLR 2013) vs Morph"
     else:
         pool_tag = f"{pool_code.upper()} vs Morph"
+    scope_code = str(config.get("pool_scope", "first")).lower()
+    if scope_code != "first":
+        pool_tag = f"{pool_tag} [{scope_code}]"
     model_tag = str(config.get("model", "simple")).upper()
     domain_lbl = config.get("domain_label", f"B{config.get('stat_window', 2)}{config.get('partition', 'W0')}")
     fn_diff = proposed["fn"] - baseline["fn"]

@@ -7,11 +7,21 @@ from morph_pool_layer import (
     MixedPool2d,
     GatedPool2d,
     TreePool2d,
+    DetailPreservingPool2d,
+    StochasticPool2d,
 )
 import torchvision.models as models
 
 
-def _make_pool_layer(pool_type='max', use_morph=False, metric='SMO', stat_window=None, partition='W0', blur_size=3):
+def _make_pool_layer(
+    pool_type='max',
+    use_morph=False,
+    metric='SMO',
+    stat_window=None,
+    partition='W0',
+    blur_size=3,
+    in_channels=3,
+):
     if use_morph:
         return AdaptiveMorphPooling2d(2, 2, metric=metric, stat_window=stat_window, partition=partition)
     if pool_type == 'soft':
@@ -26,36 +36,40 @@ def _make_pool_layer(pool_type='max', use_morph=False, metric='SMO', stat_window
         return TreePool2d(2, 2, levels=2)
     if pool_type == 'tree3':
         return TreePool2d(2, 2, levels=3)
+    if pool_type in ('dpp_sym', 'dpp'):
+        return DetailPreservingPool2d(2, 2, in_channels=in_channels, variant='sym')
+    if pool_type == 'dpp_asym':
+        return DetailPreservingPool2d(2, 2, in_channels=in_channels, variant='asym')
+    if pool_type == 'stochastic':
+        return StochasticPool2d(2, 2)
     if pool_type == 'avg':
         return nn.AvgPool2d(2, 2)
     return nn.MaxPool2d(2, 2)
 
 
 class CNNClassifier(nn.Module):
-    def __init__(self, use_morph_pool=False, metric='SMO', stat_window=None, pool_type='max', partition='W0', blur_size=3):
+    def __init__(
+        self,
+        use_morph_pool=False,
+        metric='SMO',
+        stat_window=None,
+        pool_type='max',
+        partition='W0',
+        blur_size=3,
+        pool_scope='first',
+    ):
         super().__init__()
         self.use_morph_pool = use_morph_pool
-        self.pool = _make_pool_layer(
-            pool_type=pool_type, use_morph=use_morph_pool, metric=metric,
-            stat_window=stat_window, partition=partition, blur_size=blur_size
-        )
-        self.morph_pool = self.pool
-        self.max_pool_rgb = self.pool
+        self.pool_scope = pool_scope
 
-        # Bloques Convolucionales
-        self.features = nn.Sequential(
-            nn.Conv2d(3, 32, kernel_size=3, padding=1),
-            nn.BatchNorm2d(32),
-            nn.ReLU(),
-            nn.MaxPool2d(2, 2),
-            
-            nn.Conv2d(32, 64, kernel_size=3, padding=1),
-            nn.BatchNorm2d(64),
-            nn.ReLU(),
-            nn.MaxPool2d(2, 2)
-        )
-        
-        # Clasificador
+        # Instanciar capas convolucionales y lineales ANTES de los operadores de pooling
+        # para garantizar exactamente los mismos pesos iniciales entre Baseline y MorphPool
+        # incluso cuando el pooling consume RNG (Gated, Tree, DPP).
+        conv1 = nn.Conv2d(3, 32, kernel_size=3, padding=1)
+        bn1 = nn.BatchNorm2d(32)
+        conv2 = nn.Conv2d(32, 64, kernel_size=3, padding=1)
+        bn2 = nn.BatchNorm2d(64)
+
         self.classifier = nn.Sequential(
             nn.AdaptiveAvgPool2d((1, 1)),
             nn.Flatten(),
@@ -63,6 +77,55 @@ class CNNClassifier(nn.Module):
             nn.ReLU(),
             nn.Linear(32, 1)
         )
+
+        self.pool = _make_pool_layer(
+            pool_type=pool_type, use_morph=use_morph_pool, metric=metric,
+            stat_window=stat_window, partition=partition, blur_size=blur_size,
+            in_channels=3,
+        )
+        self.morph_pool = self.pool
+        self.max_pool_rgb = self.pool
+
+        if pool_scope == 'all':
+            pool_int_1 = _make_pool_layer(
+                pool_type=pool_type, use_morph=use_morph_pool, metric=metric,
+                stat_window=stat_window, partition=partition, blur_size=blur_size,
+                in_channels=32,
+            )
+            pool_int_2 = _make_pool_layer(
+                pool_type=pool_type, use_morph=use_morph_pool, metric=metric,
+                stat_window=stat_window, partition=partition, blur_size=blur_size,
+                in_channels=64,
+            )
+        elif pool_scope == 'hybrid':
+            pool_int_1 = _make_pool_layer(
+                pool_type=pool_type, use_morph=False, metric=metric,
+                stat_window=stat_window, partition=partition, blur_size=blur_size,
+                in_channels=32,
+            )
+            pool_int_2 = _make_pool_layer(
+                pool_type=pool_type, use_morph=False, metric=metric,
+                stat_window=stat_window, partition=partition, blur_size=blur_size,
+                in_channels=64,
+            )
+        else:
+            pool_int_1 = nn.MaxPool2d(2, 2)
+            pool_int_2 = nn.MaxPool2d(2, 2)
+
+        self._pool_layers = [self.pool, pool_int_1, pool_int_2]
+
+        self.features = nn.Sequential(
+            conv1, bn1, nn.ReLU(), pool_int_1,
+            conv2, bn2, nn.ReLU(), pool_int_2,
+        )
+
+    def pooling_parameters(self):
+        params = []
+        for layer in self._pool_layers:
+            for p in layer.parameters():
+                if p.requires_grad:
+                    params.append(p)
+        return params
 
     def forward(self, x):
         x = self.pool(x)
@@ -74,10 +137,6 @@ class PretrainedWithPool(nn.Module):
     def __init__(self, backbone_name='resnet18', use_morph=False, metric='SMO', stat_window=None, pool_type='max', partition='W0', blur_size=3):
         super().__init__()
         self.backbone_name = backbone_name
-        self.pool = _make_pool_layer(
-            pool_type=pool_type, use_morph=use_morph, metric=metric,
-            stat_window=stat_window, partition=partition, blur_size=blur_size
-        )
 
         if backbone_name == 'vgg16':
             bb = models.vgg16(weights=models.VGG16_Weights.IMAGENET1K_V1)
@@ -102,6 +161,16 @@ class PretrainedWithPool(nn.Module):
                                           bb.layer1, bb.layer2, bb.layer3, bb.layer4)
             self.avgpool = nn.AdaptiveAvgPool2d((1, 1))
             self.classifier = nn.Linear(512, 1)
+
+        # Instanciar self.pool DESPUÉS del clasificador para preservar idéntica inicialización RNG
+        self.pool = _make_pool_layer(
+            pool_type=pool_type, use_morph=use_morph, metric=metric,
+            stat_window=stat_window, partition=partition, blur_size=blur_size,
+            in_channels=3,
+        )
+
+    def pooling_parameters(self):
+        return [p for p in self.pool.parameters() if p.requires_grad]
 
     def train(self, mode=True):
         super().train(mode)
