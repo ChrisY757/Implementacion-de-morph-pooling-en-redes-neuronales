@@ -168,10 +168,74 @@
             font-weight: 700;
             font-size: 11px;
         }
+
+        @page {
+            size: 13.333in 7.5in;
+            margin: 0;
+        }
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            html, body {
+                width: 13.333in !important;
+                height: auto !important;
+                overflow: visible !important;
+                background-color: #0f172a !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #controls, #section-jumps, #progress-bar, .print-hide {
+                display: none !important;
+            }
+            #slides-container {
+                display: block !important;
+                width: 13.333in !important;
+                height: auto !important;
+                position: static !important;
+            }
+            .slide {
+                position: relative !important;
+                opacity: 1 !important;
+                visibility: visible !important;
+                transform: none !important;
+                width: 13.333in !important;
+                max-width: none !important;
+                height: 7.5in !important;
+                margin: 0 !important;
+                padding: 1.05rem 1.7rem !important;
+                border-radius: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+                background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important;
+                overflow: hidden !important;
+                break-after: page !important;
+                page-break-after: always !important;
+            }
+            .slide:last-of-type {
+                break-after: auto !important;
+                page-break-after: auto !important;
+            }
+            .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+            .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+            .md\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+            .md\:text-3xl { font-size: 1.5rem !important; line-height: 1.9rem !important; }
+            .overflow-x-auto { overflow: visible !important; }
+            .table-clean th {
+                padding: 0.25rem 0.42rem !important;
+                font-size: 9.8px !important;
+            }
+            .table-clean td {
+                padding: 0.22rem 0.42rem !important;
+                font-size: 10.4px !important;
+                line-height: 1.25 !important;
+            }
+        }
     </style>
 </head>
 <body>
-<div id="progress-bar" style="width: 9%;"></div>
+<div id="progress-bar" style="width: 8%;"></div>
 
 <div id="slides-container">
 
@@ -181,7 +245,7 @@
             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30">
                 Avance de Tesis • Detección de Melanoma (ISIC)
             </span>
-            <span class="text-xs text-slate-400 font-mono">Batería Empírica SOTA • 50 Épocas • Tesla T4</span>
+            <span class="text-xs text-slate-400 font-mono">Protocolo A/B • 50 Épocas • Tesla T4</span>
         </div>
 
         <div class="my-auto max-w-5xl">
@@ -190,11 +254,11 @@
                 <span class="text-emerald-400">6 Baselines SOTA vs. MorphPooling2d RGB</span>
             </h1>
             <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-7">
-                Comparativa experimental controlada A/B centrada en las tres familias SOTA implementadas —
+                Comparativa controlada A/B frente a tres familias de pooling del estado del arte:
                 <strong class="text-sky-300">Detail-Preserving Pooling</strong> (CVPR 2018),
                 <strong class="text-indigo-300">Anti-Aliased MaxBlurPool</strong> (ICML 2019) y
-                <strong class="text-amber-300">Mixed / Gated / Tree Pooling</strong> (AISTATS 2016) —
-                y los resultados obtenidos en <code>CNN Simple</code> (<code>473</code>) y <code>ResNet-18</code> (<code>254</code>).
+                <strong class="text-amber-300">Mixed / Gated / Tree Pooling</strong> (AISTATS 2016),
+                evaluadas en <code>CNN Simple</code> (<code>473</code>) y <code>ResNet-18</code> (<code>254</code>).
             </p>
 
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -214,7 +278,7 @@
                     <div class="text-xs text-slate-400 mt-1"><code>Simple (473)</code> &amp; <code>ResNet-18 (254)</code></div>
                 </div>
                 <div class="glass-card p-4">
-                    <div class="text-xs uppercase text-slate-400 font-semibold">Desempeño ResNet-18</div>
+                    <div class="text-xs uppercase text-slate-400 font-semibold">Resultado ResNet-18</div>
                     <div class="text-2xl font-extrabold text-emerald-300 mt-1">AUC p=0.0008***</div>
                     <div class="text-xs text-slate-400 mt-1"><code>0/254</code> colapsos • <strong>+75 TP</strong> (arch2) • <strong>2.94×</strong></div>
                 </div>
@@ -222,8 +286,9 @@
         </div>
 
         <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-700/60 pt-4">
-            <span>Usa las flechas <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-slate-200">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-slate-200">→</kbd> o los botones inferiores para navegar</span>
-            <span class="font-mono">1 / 11</span>
+            <span class="print-hide">Navegación: flechas <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-slate-200">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-slate-200">→</kbd> o botones inferiores</span>
+            <span class="hidden print:inline font-mono text-slate-400">Avance de Tesis • SOTA Pooling vs. MorphPooling2d RGB</span>
+            <span class="font-mono">1 / 12</span>
         </div>
     </section>
 
@@ -234,7 +299,7 @@
                 <span class="text-xs uppercase tracking-wider text-sky-400 font-bold">1. Baselines SOTA (Parte I)</span>
                 <h2 class="text-3xl font-bold text-white">Detail-Preserving Pooling (2018) &amp; MaxBlurPool (2019)</h2>
             </div>
-            <span class="text-xs font-mono text-slate-400">2 / 11</span>
+            <span class="text-xs font-mono text-slate-400">2 / 12</span>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
@@ -254,7 +319,7 @@
                         <br>— <code class="text-sky-300">dpp_sym</code>: $\rho(u) = (\sqrt{u^2 + \varepsilon^2})^{\lambda_c}$ (realza detalles claros y oscuros por igual).
                         <br>— <code class="text-indigo-300">dpp_asym</code>: $\rho(u) = (\sqrt{\max(0,u)^2 + \varepsilon^2})^{\lambda_c}$ (enfatiza picos positivos, estilo MaxPool suave).
                     </li>
-                    <li>• <strong>Coste y mecánica:</strong> $2C$ parámetros aprendibles ($\log\alpha_c, \log\lambda_c$) por canal en <code>FP32</code> sin weight decay; su filtro espacial inverso encarece el entrenamiento (<strong>282.1 s/run</strong> en ResNet-18, <strong>63.6 s/run</strong> en Simple).</li>
+                    <li>• <strong>Costo:</strong> $2C$ parámetros aprendibles ($\log\alpha_c, \log\lambda_c$) en <code>FP32</code> sin weight decay; mayor tiempo de entrenamiento (<strong>282.1 s/run</strong> en ResNet-18, <strong>63.6 s/run</strong> en Simple).</li>
                 </ul>
             </div>
 
@@ -274,7 +339,7 @@
                     <li>• <strong>Kernels binomiales fijos evaluados (<code>blur_size</code>):</strong>
                         <br>— <code>b = 2</code>: filtro caja $[1, 1]/2$ &nbsp;|&nbsp; <code>b = 3</code>: estándar $[1, 2, 1]/4$ &nbsp;|&nbsp; <code>b = 5</code>: ancho $[1, 4, 6, 4, 1]/16$.
                     </li>
-                    <li class="text-amber-300">• <strong>Perfil experimental:</strong> tiene <code>0</code> parámetros aprendibles y velocidad equivalente (<code>1.00×</code>), pero su convolución pasa-bajos suaviza microbordes y atenúa picos de textura en la entrada.</li>
+                    <li class="text-amber-300">• <strong>Comportamiento:</strong> <code>0</code> parámetros aprendibles y velocidad par (<code>1.00×</code>), aunque el filtro pasa-bajos atenúa bordes finos en la entrada.</li>
                 </ul>
             </div>
         </div>
@@ -287,7 +352,7 @@
                 <span class="text-xs uppercase tracking-wider text-amber-400 font-bold">2. Baselines SOTA (Parte II) &amp; Protocolo</span>
                 <h2 class="text-3xl font-bold text-white">Mixed / Gated / Tree Pooling (2016) y Diseño Experimental</h2>
             </div>
-            <span class="text-xs font-mono text-slate-400">3 / 11</span>
+            <span class="text-xs font-mono text-slate-400">3 / 12</span>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
@@ -343,209 +408,16 @@
         </div>
     </section>
 
-    <!-- SLIDE 4: PANORAMA GLOBAL POR FAMILIA SOTA -->
-    <section class="slide" data-section="Resumen SOTA">
-        <div class="flex items-center justify-between mb-3">
-            <div>
-                <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">3. Panorama Empírico Consolidado (N = 727)</span>
-                <h2 class="text-3xl font-bold text-white">Resultados por Familia SOTA: CNN Simple vs. ResNet-18</h2>
-            </div>
-            <span class="text-xs font-mono text-slate-400">4 / 11</span>
-        </div>
 
-        <div class="glass-card p-3 overflow-x-auto mb-3">
-            <table class="w-full table-clean text-left">
-                <thead>
-                    <tr>
-                        <th>Familia SOTA ($N$ total)</th>
-                        <th>CNN Simple (112×112, $N=473$)</th>
-                        <th>ResNet-18 (224×224, $N=254$)</th>
-                        <th>Aceleración (Base → Morph)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td class="font-semibold text-sky-300">Detail-Preserving Pooling<br><span class="text-[11px] font-normal text-slate-400"><code>dpp_sym</code> / <code>dpp_asym</code> (N=214)</span></td>
-                        <td><code>dpp_sym</code> (100): 88.63→88.66% Acc, Med 90.70=90.70%, <strong>-371 FP</strong><br><code>dpp_asym</code> (104): 89.85→88.61% (p=0.0207*), pero <code>VAR</code> suma <strong>+209 TP</strong></td>
-                        <td class="text-emerald-300"><code>dpp_sym</code> (n=10, <code>SMO B2W1</code>): <strong>+8 TP, -32 FP</strong><br>91.90→<strong>92.30%</strong> Acc (8-0-2), AUC 0.9733→<strong>0.9750</strong></td>
-                        <td class="font-mono text-emerald-300 font-bold">1.61× Simple<br>2.94× ResNet-18</td>
-                    </tr>
-                    <tr class="bg-emerald-500/10">
-                        <td class="font-semibold text-indigo-300">Anti-Aliased MaxBlurPool<br><span class="text-[11px] font-normal text-slate-400"><code>b = 2, 3, 5</code> (N=210 reales)</span></td>
-                        <td class="text-emerald-300"><code>SMO</code> (70): <strong>+1.51% Acc (p=0.0137*)</strong>, +206 TP, -854 FP, colapsos 9→3<br><code>maxblur3</code> (80): <strong>+429 TP, -465 FP</strong> (Acc p=0.043*, F1 p=0.020*) | Col 11→7</td>
-                        <td class="text-emerald-300">Global (n=70): 92.45→92.47% Acc, <strong>-93 FP</strong>, 0 colapsos<br><code>ENT</code> (30): <strong>+65 TP (-65 FN)</strong>, 92.58% Acc | <code>SMO</code> Spec p=0.0242*</td>
-                        <td class="font-mono text-sky-300 font-bold">1.00× (Paridad)<br>40.2s / 96.0s</td>
-                    </tr>
-                    <tr>
-                        <td class="font-semibold text-amber-300">Mixed / Gated / Tree2<br><span class="text-[11px] font-normal text-slate-400">AISTATS 2016 (N=303 únicos)</span></td>
-                        <td>Global (129): 89.67→88.87% por 4 colapsos extremos<br>Mediana empata (<strong>90.70=90.70%</strong>) y limpias (116) 90.22→90.17%</td>
-                        <td class="text-emerald-300 font-semibold"><code>archive2</code> (120): <strong>+142 TP / -142 FN (p=0.0320*)</strong>, 70-5-45<br><strong>AUC 0.9744→0.9754 (p=0.0049**)</strong> | <code>archive+2k</code> (54): AUC +0.0012</td>
-                        <td class="font-mono text-emerald-300 font-bold">1.19×–1.33× Simp.<br>2.37× ResNet-18</td>
-                    </tr>
-                    <tr class="bg-slate-800/60 font-bold">
-                        <td class="text-white">Consolidado ResNet-18 (254)</td>
-                        <td class="text-slate-300 font-normal">Medianas empatadas (~90.7%); sensibilidad depende de variante SOTA</td>
-                        <td class="text-emerald-300">0/254 colapsos • <strong>AUC 0.9713→0.9722 (p=0.0008***)</strong><br><code>archive2</code> (200): <strong>+75 TP, -15 FP</strong>, Acc 92.38→92.43%</td>
-                        <td class="font-mono text-emerald-300">Hasta 2.94×<br>menos GPU</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="glass-card p-3.5 border-amber-500/30">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">Lectura en CNN Simple (112×112)</h4>
-                <p class="text-xs text-slate-300">Las familias SOTA con pesos aprendibles (<code>dpp_asym</code>, <code>Gated</code>, <code>Tree2</code>) ajustan la escala de activación y sufren menos colapsos de umbral <code>0.5</code>, pero no logran mejor separabilidad: las medianas empatan (<code>~90.7–90.8%</code>) y MorphPool lidera frente a <code>MaxBlur</code> fijo y en <code>TP</code> bajo <code>VAR</code>.</p>
-            </div>
-            <div class="glass-card p-3.5 border-emerald-500/35">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">Inversión en ResNet-18 (224×224)</h4>
-                <p class="text-xs text-slate-300">Con BatchNorm y conexiones residuales desaparecen los colapsos (<strong>0/254</strong>). En este régimen limpio, MorphPool supera al SOTA tanto en ranking global (<strong>AUC p=0.0008***</strong>) como en detección clínica (<strong>+142 TP vs Gated+Mixed</strong>) y reduce hasta <strong>66%</strong> el tiempo por corrida.</p>
-            </div>
-        </div>
-    </section>
-
-    <!-- SLIDE 5: RESNET-18 UNIFICADO -->
-    <section class="slide" data-section="ResNet-18">
-        <div class="flex items-center justify-between mb-3">
-            <div>
-                <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">4. Arquitectura Profunda (224×224) — Auditoría Completa</span>
-                <h2 class="text-3xl font-bold text-white">ResNet-18: Más Melanomas Detectados (↑ TP), AUC Significativo y 2.3–2.9× Más Rápido</h2>
-            </div>
-            <span class="text-xs font-mono text-slate-400">5 / 11</span>
-        </div>
-
-        <div class="glass-card p-3 overflow-x-auto mb-3">
-            <table class="w-full table-clean text-left">
-                <thead>
-                    <tr>
-                        <th>Bloque ResNet-18 (semillas únicas)</th>
-                        <th>$N$</th>
-                        <th>$\Delta$ TP ($\Delta$ FN)</th>
-                        <th>$\Delta$ FP</th>
-                        <th>Sensibilidad (%)</th>
-                        <th>Especificidad (%)</th>
-                        <th>Accuracy [Med]</th>
-                        <th>AUC-ROC [p / G-E-P]</th>
-                        <th>Tiempo (Speedup)</th>
-                    </tr>
-                </thead>
-                <tbody class="font-mono">
-                    <tr>
-                        <td class="font-sans font-semibold text-sky-300"><code>dpp_sym</code> SMO B2W1 (archive2)</td>
-                        <td>10</td>
-                        <td class="text-emerald-300 font-bold">+8 (-8)</td>
-                        <td class="text-emerald-300 font-bold">-32</td>
-                        <td class="text-emerald-300">89.06→89.22</td>
-                        <td class="text-emerald-300">94.74→95.38</td>
-                        <td class="text-emerald-300 font-bold">91.90→92.30 <span class="text-[10px]">[92.60]</span></td>
-                        <td class="text-emerald-300">0.9733→0.9750 <span class="text-[10px]">(8-0-2)</span></td>
-                        <td class="text-emerald-300 font-bold">282.1→96.0s (2.94×)</td>
-                    </tr>
-                    <tr>
-                        <td class="font-sans text-indigo-200"><code>MaxBlur3</code> SMO B2W1 + B2W9</td>
-                        <td>20</td>
-                        <td class="text-rose-300">-73 (+73)</td>
-                        <td class="text-emerald-300 font-bold">-77</td>
-                        <td>90.15→89.42</td>
-                        <td class="text-emerald-300 font-bold">94.84→95.61 <span class="text-[10px]">(p=0.024*)</span></td>
-                        <td>92.50→92.52 <span class="text-[10px]">[92.75 en W9]</span></td>
-                        <td>0.9759→0.9753 <span class="text-[10px]">(8-0-12)</span></td>
-                        <td>94.7→95.0s (1.00×)</td>
-                    </tr>
-                    <tr class="bg-emerald-500/10">
-                        <td class="font-sans font-bold text-emerald-300"><code>MaxBlur3</code> ENT (W9, W49, B7W0)</td>
-                        <td>30</td>
-                        <td class="text-emerald-300 font-bold">+65 (-65)</td>
-                        <td>+20</td>
-                        <td class="text-emerald-300 font-bold">89.20→89.63</td>
-                        <td>95.65→95.52</td>
-                        <td class="text-emerald-300 font-bold">92.43→92.58 <span class="text-[10px]">[92.60]</span></td>
-                        <td class="text-emerald-300">0.9747→0.9753 <span class="text-[10px]">(16-0-14)</span></td>
-                        <td>96.1→96.4s (1.00×)</td>
-                    </tr>
-                    <tr>
-                        <td class="font-sans text-slate-300"><code>MaxBlur2/3</code> VAR B7W0</td>
-                        <td>20</td>
-                        <td class="text-rose-300">-67 (+67)</td>
-                        <td class="text-emerald-300">-36</td>
-                        <td>89.98→89.31</td>
-                        <td class="text-emerald-300">94.88→95.24</td>
-                        <td>92.43→92.28 <span class="text-[10px]">[92.35]</span></td>
-                        <td class="text-emerald-300">0.9744→0.9751 <span class="text-[10px]">(14-0-6)</span></td>
-                        <td>96.2→96.5s (1.00×)</td>
-                    </tr>
-                    <tr class="bg-emerald-500/10">
-                        <td class="font-sans font-bold text-amber-300"><code>Gated</code> ALL (SMO + ENT + VAR)</td>
-                        <td>74</td>
-                        <td class="text-emerald-300 font-bold">+81 (-81)</td>
-                        <td>+65</td>
-                        <td class="text-emerald-300">89.12→89.34</td>
-                        <td>95.64→95.46</td>
-                        <td>92.38→92.40 <span class="text-[10px]">[92.45]</span></td>
-                        <td class="text-emerald-300 font-bold">0.9745→0.9758 <span class="text-[10px]">(p=0.0020**)</span></td>
-                        <td class="text-emerald-300 font-bold">226.7→94.2s (2.41×)</td>
-                    </tr>
-                    <tr class="bg-emerald-500/10">
-                        <td class="font-sans font-bold text-amber-300"><code>Mixed</code> ALL arch2 (ENT + VAR)</td>
-                        <td>46</td>
-                        <td class="text-emerald-300 font-bold">+61 (-61)</td>
-                        <td>+45</td>
-                        <td class="text-emerald-300 font-bold">89.27→89.53</td>
-                        <td>95.50→95.30</td>
-                        <td>92.38→92.42 <span class="text-[10px]">[92.45]</span></td>
-                        <td class="text-emerald-300">0.9744→0.9748 <span class="text-[10px]">(25-0-21)</span></td>
-                        <td class="text-emerald-300 font-bold">223.7→96.8s (2.31×)</td>
-                    </tr>
-                    <tr class="bg-emerald-500/20">
-                        <td class="font-sans font-extrabold text-white">TOTAL <code>archive2</code> (Todas SOTA)</td>
-                        <td><strong>200</strong></td>
-                        <td class="text-emerald-300 font-extrabold">+75 (-75)</td>
-                        <td class="text-emerald-300">-15</td>
-                        <td class="text-emerald-300 font-bold">89.35→89.43</td>
-                        <td class="text-emerald-300">95.41→95.42</td>
-                        <td class="text-emerald-300 font-bold">92.38→92.43 <span class="text-[10px]">[92.50]</span></td>
-                        <td class="text-emerald-300 font-extrabold">0.9746→0.9753 <span class="text-[10px]">(p=0.0023**)</span></td>
-                        <td class="text-emerald-300 font-bold">182.9→95.5s (1.92×)</td>
-                    </tr>
-                    <tr>
-                        <td class="font-sans text-slate-400"><code>Mixed</code> en <code>archive</code> + <code>2k_2</code></td>
-                        <td>54</td>
-                        <td class="text-rose-300">-122 (+122)</td>
-                        <td>+6</td>
-                        <td>87.51→86.76</td>
-                        <td>90.27=90.27</td>
-                        <td>88.94→88.58</td>
-                        <td class="text-emerald-300 font-bold">0.9594→0.9606 <span class="text-[10px]">(30-0-24)</span></td>
-                        <td class="text-emerald-300 font-bold">59.0→26.0s (2.27×)</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-auto">
-            <div class="glass-card p-3.5 border-emerald-500/30">
-                <div class="text-xs font-bold uppercase text-emerald-400 mb-1">1. Estabilidad Total &amp; AUC Significativo</div>
-                <p class="text-xs text-slate-300 leading-relaxed"><strong>0 colapsos en 254 de 254 corridas</strong> de ResNet-18. En todas las <code>254</code> semillas, el AUC-ROC mejora de forma altísimamente significativa (<strong>0.9713→0.9722, p=0.0008***</strong>; <code>150-0-104</code>; pico <strong>93.80% Acc</strong> y <strong>0.9826 AUC</strong> en <code>Gated s862</code>).</p>
-            </div>
-            <div class="glass-card p-3.5 border-sky-500/30">
-                <div class="text-xs font-bold uppercase text-sky-400 mb-1">2. Menos Falsos Negativos (↑ TP Melanoma)</div>
-                <p class="text-xs text-slate-300 leading-relaxed">Consolidando <code>Gated + Mixed</code> en <code>archive2</code> (<strong>N=120</strong>), MorphPool detecta <strong>+142 melanomas adicionales (Sens 89.18→89.41%, p=0.0320*)</strong> y <strong>AUC p=0.0049**</strong>. Con <code>MaxBlur ENT</code> (N=30) suma otros <strong>+65 TP</strong>.</p>
-            </div>
-            <div class="glass-card p-3.5 border-indigo-500/30">
-                <div class="text-xs font-bold uppercase text-indigo-400 mb-1">3. Ahorro Masivo de GPU sin Params Extra</div>
-                <p class="text-xs text-slate-300 leading-relaxed">Empate exacto de velocidad con <code>MaxBlur</code> (1.00×) y aceleración de <strong>2.31× frente a Mixed</strong>, <strong>2.41× frente a Gated</strong> y <strong>2.94× frente a dpp_sym</strong>, con mejores pérdidas BCE en <code>MaxBlur</code> y <code>Gated</code>.</p>
-            </div>
-        </div>
-    </section>
-
-    <!-- SLIDE 6: RESULTADOS DPP SYM -->
+    <!-- SLIDE 4: RESULTADOS DPP SYM -->
     <section class="slide" data-section="DPP Sym">
         <div class="flex items-center justify-between mb-2">
             <div>
-                <span class="text-xs uppercase tracking-wider text-sky-400 font-bold">5. Familia Detail-Preserving Pooling — Variante Simétrica (N = 110)</span>
+                <span class="text-xs uppercase tracking-wider text-sky-400 font-bold">3. Familia Detail-Preserving Pooling — Variante Simétrica (N = 110)</span>
                 <h2 class="text-2xl md:text-3xl font-bold text-white"><code>dpp_sym</code>: Desglose por Red, Descriptor ($\phi$) y Ventana ($B\_W$)</h2>
             </div>
-            <span class="text-xs font-mono text-slate-400">6 / 11</span>
+            <span class="text-xs font-mono text-slate-400">4 / 12</span>
         </div>
 
         <div class="glass-card p-2.5 overflow-x-auto mb-2.5">
@@ -715,12 +587,12 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 my-auto text-xs text-slate-300">
             <div class="glass-card p-3 border-emerald-500/30">
-                <h4 class="font-bold text-emerald-300 uppercase mb-0.5">Fortalezas en <code>dpp_sym</code></h4>
-                <p><strong>Empate global (88.93→88.99% Acc, -403 FP, 8/8 col)</strong> con <code>0.00%</code> colores falsos vs <code>91.48%</code>. Gana en <strong>ResNet <code>SMO B2W1</code></strong> (+8 TP, -32 FP, 92.30%, 2.94×); en Simple sobresalen <strong><code>ENT B2W1</code> (+103 TP, 2→0 col)</strong>, <strong><code>ENT B7W0</code> (+44 TP, -175 FP, 7-0-3 Acc)</strong>, <strong><code>SMO B2W9</code> (90.97%, 7-0-3)</strong>, <code>SMO B7W0</code> (90.13%), <code>VAR B2W49</code> (empate 0 col) y <code>ENT B2W49</code> (-332 FP, +2.33%).</p>
+                <h4 class="font-bold text-emerald-300 uppercase mb-0.5">Casos favorables en <code>dpp_sym</code></h4>
+                <p>Empate global (<strong>88.93→88.99% Acc, -403 FP, 8/8 col</strong>) con <code>0.00%</code> colores falsos vs <code>91.48%</code>. Gana en <strong>ResNet <code>SMO B2W1</code></strong> (+8 TP, -32 FP, 92.30%, 2.94×); en Simple destacan <strong><code>ENT B2W1</code> (+103 TP, 2→0 col)</strong>, <strong><code>ENT B7W0</code> (+44 TP, -175 FP, 7-0-3 Acc)</strong>, <strong><code>SMO B2W9</code> (90.97%, 7-0-3)</strong>, <code>SMO B7W0</code> (90.13%) y <code>ENT B2W49</code> (-332 FP, +2.33%).</p>
             </div>
             <div class="glass-card p-3 border-rose-500/30">
-                <h4 class="font-bold text-rose-300 uppercase mb-0.5">Debilidades localizadas en <code>dpp_sym</code></h4>
-                <p>El déficit de <code>TP</code> en Simple se concentra en solo <strong>2 ventanas de <code>SMO</code></strong>: <strong><code>SMO B2W49</code> (-183 TP</strong> por colapso de la semilla <code>s284</code> = <code>-222 TP</code>) y <code>SMO B7W0</code>/<code>B3W0</code> (-69 y -40 TP; en <code>B3W0</code> cae AUC a 0.9581). Además, <strong><code>ENT B2W9</code></strong> pierde <code>9/10</code> en Acc por 2 colapsos de Especificidad (+229 FP). En <code>VAR</code> y <code>ENT</code> aún falta evaluar <code>dpp_sym</code> en <code>ResNet-18</code>.</p>
+                <h4 class="font-bold text-rose-300 uppercase mb-0.5">Casos desfavorables y pendientes</h4>
+                <p>La pérdida de <code>TP</code> en Simple ocurre en <code>SMO B2W49</code> (<strong>-183 TP</strong> por la semilla <code>s284</code> = <code>-222 TP</code>), <code>SMO B7W0</code> (-69 TP) y <code>SMO B3W0</code> (-40 TP, AUC 0.9581). <strong><code>ENT B2W9</code></strong> cae <code>9/10</code> en Acc por 2 colapsos de especificidad (+229 FP). Falta evaluar <code>VAR</code> y <code>ENT</code> de <code>dpp_sym</code> en <code>ResNet-18</code>.</p>
             </div>
         </div>
     </section>
@@ -729,10 +601,10 @@
     <section class="slide" data-section="DPP Asym">
         <div class="flex items-center justify-between mb-2">
             <div>
-                <span class="text-xs uppercase tracking-wider text-indigo-400 font-bold">6. Familia Detail-Preserving Pooling — Variante Asimétrica (N = 104)</span>
+                <span class="text-xs uppercase tracking-wider text-indigo-400 font-bold">4. Familia Detail-Preserving Pooling — Variante Asimétrica (N = 104)</span>
                 <h2 class="text-2xl md:text-3xl font-bold text-white"><code>dpp_asym</code> (CNN Simple): Desglose por Descriptor ($\phi$) y Ventana ($B\_W$)</h2>
             </div>
-            <span class="text-xs font-mono text-slate-400">7 / 11</span>
+            <span class="text-xs font-mono text-slate-400">5 / 12</span>
         </div>
 
         <div class="glass-card p-2.5 overflow-x-auto mb-2.5">
@@ -902,370 +774,1056 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 my-auto text-xs text-slate-300">
             <div class="glass-card p-3 border-emerald-500/30">
-                <h4 class="font-bold text-emerald-300 uppercase mb-0.5">Fortalezas en <code>dpp_asym</code></h4>
-                <p>En <strong>detección clínica (↑TP)</strong> destacan nítidamente <strong><code>VAR B2W1</code> (+103 TP, <code>8/10</code>, Sens <code>p=0.045*</code>)</strong>, <strong><code>VAR B2W49</code> (+106 TP, <code>8/10</code>)</strong> —<code>+209 TP</code> combinados— y <strong><code>SMO B7W0</code> (+62 TP)</strong>. En <strong>Especificidad y AUC</strong> sobresale <strong><code>ENT B7W0</code> (n=4: <code>4/4</code> AUC <code>p=0.051</code>, -84 FP, 90.12% Acc)</strong> y menor FP en <code>SMO B2W1/B2W9</code> y <code>VAR B2W9</code>, acelerando siempre <strong>1.61×</strong>.</p>
+                <h4 class="font-bold text-emerald-300 uppercase mb-0.5">Casos favorables en <code>dpp_asym</code></h4>
+                <p>En <strong>TP</strong> destacan <strong><code>VAR B2W1</code> (+103 TP, <code>8/10</code>, Sens <code>p=0.045*</code>)</strong>, <strong><code>VAR B2W49</code> (+106 TP, <code>8/10</code>)</strong> (<code>+209 TP</code> entre ambos) y <strong><code>SMO B7W0</code> (+62 TP)</strong>. En <strong>Especificidad y AUC</strong> destaca <strong><code>ENT B7W0</code> (n=4: <code>4/4</code> AUC <code>p=0.051</code>, -84 FP, 90.12% Acc)</strong>, junto con reducción de FP en <code>SMO B2W1/B2W9</code> y <code>VAR B2W9</code> a <strong>1.61×</strong> velocidad.</p>
             </div>
             <div class="glass-card p-3 border-rose-500/30">
-                <h4 class="font-bold text-rose-300 uppercase mb-0.5">Debilidades y Brecha Experimental en <code>dpp_asym</code></h4>
-                <p>En <code>CNN Simple</code>, los pesos aprendibles positivos de <code>dpp_asym</code> le dan ventaja global en Acc (<code>p=0.021*</code>) y AUC (<code>p=0.011*</code>): especialmente en <strong><code>SMO B3W0</code> (AUC <code>0/10</code>, <code>p=0.023*</code>)</strong>, <strong><code>ENT B2W49</code> (-100 TP, <code>1-0-9</code>)</strong>, <code>VAR B2W9</code> (<code>p=0.050</code>) y colapsos de umbral <code>0.5</code> de MorphPool en <code>VAR B2W1/B2W49</code> y <code>SMO B2W49/B7W0</code> (+278 a +353 FP). <strong>Pendiente clave: falta correr todo <code>dpp_asym</code> en <code>ResNet-18</code>.</strong></p>
+                <h4 class="font-bold text-rose-300 uppercase mb-0.5">Casos desfavorables y pendientes</h4>
+                <p>En <code>CNN Simple</code>, <code>dpp_asym</code> gana globalmente en Acc (<code>p=0.021*</code>) y AUC (<code>p=0.011*</code>): en <strong><code>SMO B3W0</code> (AUC <code>0/10</code>, <code>p=0.023*</code>)</strong>, <strong><code>ENT B2W49</code> (-100 TP, <code>1-0-9</code>)</strong>, <code>VAR B2W9</code> (<code>p=0.050</code>) y por colapsos de umbral <code>0.5</code> de MorphPool en <code>VAR B2W1/B2W49</code> y <code>SMO B2W49/B7W0</code> (+278 a +353 FP). <strong>Pendiente: evaluar <code>dpp_asym</code> en <code>ResNet-18</code>.</strong></p>
             </div>
         </div>
     </section>
 
-    <!-- SLIDE 8: RESULTADOS MAXBLURPOOL -->
-    <section class="slide" data-section="MaxBlurPool">
-        <div class="flex items-center justify-between mb-3">
+    <!-- SLIDE 8: RESULTADOS MAXBLURPOOL CNN SIMPLE -->
+    <section class="slide" data-section="MaxBlur Simple">
+        <div class="flex items-center justify-between mb-2">
             <div>
-                <span class="text-xs uppercase tracking-wider text-indigo-400 font-bold">7. Familia Anti-Aliased MaxBlurPool (N = 210 reales)</span>
-                <h2 class="text-3xl font-bold text-white">MaxBlurPool (<code>b = 2, 3, 5</code>): Victoria Global, <code>SMO</code> en Simple y <code>+65 TP</code> con <code>ENT</code> en ResNet-18</h2>
+                <span class="text-xs uppercase tracking-wider text-indigo-400 font-bold">5. Familia Anti-Aliased MaxBlurPool — CNN Simple (N = 140 reales)</span>
+                <h2 class="text-2xl md:text-3xl font-bold text-white"><code>MaxBlurPool</code> en CNN Simple: Desglose por Kernel (<code>b=2,3,5</code>), Descriptor y Ventana</h2>
             </div>
-            <span class="text-xs font-mono text-slate-400">8 / 11</span>
+            <span class="text-xs font-mono text-slate-400">6 / 12</span>
         </div>
 
-        <div class="glass-card p-4 overflow-x-auto mb-4">
-            <table class="w-full table-clean text-left">
+        <div class="glass-card p-2 overflow-x-auto mb-2">
+            <table class="w-full table-clean text-left text-[10.5px] [&_th]:!py-1 [&_td]:!py-0.5 [&_th]:!px-1.5 [&_td]:!px-1.5">
                 <thead>
                     <tr>
-                        <th>Subgrupo MaxBlur</th>
+                        <th>Kernel — Descriptor × Ventana (Dataset)</th>
                         <th>$N$</th>
                         <th>$\Delta$ TP / $\Delta$ FP</th>
                         <th>Sensibilidad</th>
                         <th>Especificidad</th>
                         <th>Accuracy [G-E-P]</th>
                         <th>F1-Score</th>
-                        <th>AUC-ROC [Med]</th>
+                        <th>AUC-ROC [Gan.]</th>
+                        <th>Colapsos (B/M)</th>
+                        <th>Speed</th>
+                    </tr>
+                </thead>
+                <tbody class="font-mono">
+                    <tr class="bg-sky-500/10">
+                        <td class="font-sans font-semibold text-sky-300"><code>b=2</code> — <code>SMO B2W49</code> (arch2)</td>
+                        <td>10</td>
+                        <td>-3 / <span class="text-emerald-300 font-bold">-216</span></td>
+                        <td>86.40→86.34%</td>
+                        <td class="text-emerald-300 font-bold">90.24→94.56% <span class="text-[9px]">(p=0.051)</span></td>
+                        <td class="text-emerald-300 font-bold">88.32→90.45% <span class="text-[9px]">(6-0-4)</span></td>
+                        <td class="text-emerald-300">88.15→90.03%</td>
+                        <td class="text-emerald-300 font-bold">0.9591→0.9666 <span class="text-[9px]">(8/10)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>1.00×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-rose-200"><code>b=2</code> — <code>ENT B2W1</code> (arch2)</td>
+                        <td>10</td>
+                        <td>-34 / +182</td>
+                        <td>88.52→87.84%</td>
+                        <td>91.62→87.98%</td>
+                        <td>90.07→87.91% <span class="text-[9px]">(2-1-7)</span></td>
+                        <td>89.97→88.19%</td>
+                        <td>0.9653→0.9591 <span class="text-[9px]">(3/10)</span></td>
+                        <td>0 / 1</td>
+                        <td>1.00×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-sky-200"><code>b=2</code> — <code>ENT B7W0</code> (arch2)</td>
+                        <td>10</td>
+                        <td class="text-emerald-300">+28 / +13</td>
+                        <td class="text-emerald-300">86.04→86.60%</td>
+                        <td>94.60→94.34%</td>
+                        <td class="text-emerald-300">90.32→90.47% <span class="text-[9px]">(6-0-4)</span></td>
+                        <td class="text-emerald-300">89.87→90.08%</td>
+                        <td class="text-emerald-300">0.9615→0.9628 <span class="text-[9px]">(7/10)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>1.00×</td>
+                    </tr>
+                    <tr class="bg-emerald-500/10">
+                        <td class="font-sans font-semibold text-emerald-300"><code>b=3</code> — <code>SMO B2W1</code> (arch2)</td>
+                        <td>10</td>
+                        <td><span class="text-emerald-300 font-bold">+300</span> / +105</td>
+                        <td class="text-emerald-300 font-bold">79.08→85.08%</td>
+                        <td>95.30→93.20%</td>
+                        <td class="text-emerald-300 font-bold">87.19→89.14% <span class="text-[9px]">(5-0-5)</span></td>
+                        <td class="text-emerald-300 font-bold">85.53→88.62%</td>
+                        <td class="text-emerald-300">0.9611→0.9653 <span class="text-[9px]">(4/10)</span></td>
+                        <td class="text-emerald-300 font-bold">3 / 1</td>
+                        <td>1.00×</td>
+                    </tr>
+                    <tr class="bg-emerald-500/10">
+                        <td class="font-sans font-semibold text-emerald-300"><code>b=3</code> — <code>SMO B2W9</code> (arch2)</td>
+                        <td>10</td>
+                        <td>-45 / <span class="text-emerald-300 font-bold">-293</span></td>
+                        <td>87.66→86.76%</td>
+                        <td class="text-emerald-300 font-bold">88.66→94.52%</td>
+                        <td class="text-emerald-300 font-bold">88.16→90.64% <span class="text-[9px]">(5-0-5)</span></td>
+                        <td class="text-emerald-300">88.47→90.26%</td>
+                        <td class="text-emerald-300">0.9602→0.9631 <span class="text-[9px]">(5/10)</span></td>
+                        <td class="text-emerald-300 font-bold">2 / 0</td>
+                        <td>1.00×</td>
+                    </tr>
+                    <tr class="bg-emerald-500/10">
+                        <td class="font-sans font-semibold text-emerald-300"><code>b=3</code> — <code>SMO B2W25</code> (arch2)</td>
+                        <td>10</td>
+                        <td class="text-emerald-300 font-bold">+28 / -132</td>
+                        <td class="text-emerald-300">89.66→90.22%</td>
+                        <td class="text-emerald-300">86.32→88.96%</td>
+                        <td class="text-emerald-300 font-bold">87.99→89.59% <span class="text-[9px]">(5-0-5)</span></td>
+                        <td class="text-emerald-300">88.45→89.71%</td>
+                        <td class="text-emerald-300 font-bold">0.9619→0.9658 <span class="text-[9px]">(7/10)</span></td>
+                        <td class="text-emerald-300 font-bold">2 / 0</td>
+                        <td>1.00×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-slate-200"><code>b=3</code> — <code>SMO B2W49</code> (arch2)</td>
+                        <td>10</td>
+                        <td>-54 / <span class="text-emerald-300">-48</span></td>
+                        <td>87.36→86.28%</td>
+                        <td class="text-emerald-300">91.06→92.02%</td>
+                        <td>89.21→89.15% <span class="text-[9px]">(4-1-5)</span></td>
+                        <td>89.14→88.82%</td>
+                        <td class="text-emerald-300">0.9633→0.9651 <span class="text-[9px]">(3/10)</span></td>
+                        <td class="text-emerald-300 font-bold">1 / 0</td>
+                        <td>1.00×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-sky-200"><code>b=3</code> — <code>SMO B3W0</code> (arch2)</td>
+                        <td>10</td>
+                        <td>-15 / <span class="text-emerald-300">-24</span></td>
+                        <td>88.98→88.68%</td>
+                        <td class="text-emerald-300">90.08→90.56%</td>
+                        <td class="text-emerald-300">89.53→89.62% <span class="text-[9px]">(8-0-2)</span></td>
+                        <td class="text-emerald-300">89.54→89.79%</td>
+                        <td class="text-emerald-300">0.9659→0.9670 <span class="text-[9px]">(5/10)</span></td>
+                        <td>0 / 1</td>
+                        <td>1.00×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-sky-200"><code>b=3</code> — <code>SMO B7W0</code> (arch2)</td>
+                        <td>10</td>
+                        <td>-5 / <span class="text-emerald-300 font-bold">-246</span></td>
+                        <td>89.20→89.10%</td>
+                        <td class="text-emerald-300 font-bold">84.22→89.14%</td>
+                        <td class="text-emerald-300 font-bold">86.71→89.12% <span class="text-[9px]">(6-0-4)</span></td>
+                        <td class="text-emerald-300">88.00→89.30%</td>
+                        <td class="text-emerald-300">0.9596→0.9642 <span class="text-[9px]">(6/10)</span></td>
+                        <td>1 / 1</td>
+                        <td>1.00×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-slate-200"><code>b=3</code> — <code>ENT B2W1</code> (arch2)</td>
+                        <td>10</td>
+                        <td><span class="text-emerald-300 font-bold">+56</span> / +17</td>
+                        <td class="text-emerald-300">86.38→87.50%</td>
+                        <td>91.18→90.84%</td>
+                        <td class="text-emerald-300">88.78→89.17% <span class="text-[9px]">(4-1-5)</span></td>
+                        <td class="text-emerald-300">88.54→89.01%</td>
+                        <td>0.9630→0.9615 <span class="text-[9px]">(4/10)</span></td>
+                        <td class="text-emerald-300 font-bold">1 / 0</td>
+                        <td>1.01×</td>
+                    </tr>
+                    <tr class="bg-sky-500/10">
+                        <td class="font-sans font-semibold text-sky-300"><code>b=3</code> — <code>ENT B7W0</code> (arch2)</td>
+                        <td>10</td>
+                        <td><span class="text-emerald-300 font-bold">+164</span> / +156</td>
+                        <td class="text-emerald-300 font-bold">85.22→88.50% <span class="text-[9px]">(p=0.082)</span></td>
+                        <td>92.54→89.42%</td>
+                        <td class="text-emerald-300">88.88→88.96% <span class="text-[9px]">(6-0-4)</span></td>
+                        <td class="text-emerald-300">88.49→89.12%</td>
+                        <td class="text-emerald-300">0.9636→0.9656 <span class="text-[9px]">(6/10)</span></td>
+                        <td>1 / 1</td>
+                        <td>1.01×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-slate-300"><code>b=5</code> — <code>ENT B2W1</code> (arch2)</td>
+                        <td>10</td>
+                        <td>-76 / +4</td>
+                        <td>86.14→84.62%</td>
+                        <td>95.10→95.02%</td>
+                        <td>90.62→89.82% <span class="text-[9px]">(2-1-7)</span></td>
+                        <td>90.14→89.11%</td>
+                        <td>0.9656→0.9647 <span class="text-[9px]">(5/10)</span></td>
+                        <td>0 / 1</td>
+                        <td>1.00×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-rose-200"><code>b=5</code> — <code>ENT B7W0</code> (arch2)</td>
+                        <td>10</td>
+                        <td><span class="text-emerald-300">+59</span> / +365</td>
+                        <td class="text-emerald-300">89.12→90.30%</td>
+                        <td>91.18→83.88%</td>
+                        <td class="text-rose-300">90.15→87.09% <span class="text-[9px]">(1-0-9)</span></td>
+                        <td>90.08→87.87%</td>
+                        <td>0.9642→0.9599 <span class="text-[9px]">(3/10)</span></td>
+                        <td>0 / 1</td>
+                        <td>1.01×</td>
+                    </tr>
+                    <tr class="bg-slate-800/70 font-bold">
+                        <td class="font-sans text-white">Subtotal Simple — <code>ISIC archive2</code></td>
+                        <td><strong>130</strong></td>
+                        <td class="text-emerald-300">+403 / -117</td>
+                        <td class="text-emerald-300">86.90→87.52%</td>
+                        <td class="text-emerald-300">90.93→91.11%</td>
+                        <td class="text-emerald-300">88.92→89.32% <span class="text-[9px]">(60-4-66)</span></td>
+                        <td class="text-emerald-300">88.80→89.22%</td>
+                        <td class="text-emerald-300">0.9626→0.9639 <span class="text-[9px]">(66/130)</span></td>
+                        <td class="text-emerald-300">11 / 7</td>
+                        <td>1.00×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-slate-400"><code>b=3</code> — <code>SMO B2W1</code> (<code>ISIC archive</code>)</td>
+                        <td>10</td>
+                        <td>-47 / <span class="text-emerald-300">-114</span></td>
+                        <td>88.10→86.53%</td>
+                        <td class="text-emerald-300">73.53→76.69%</td>
+                        <td class="text-emerald-300">80.15→81.17% <span class="text-[9px]">(6-0-4)</span></td>
+                        <td class="text-emerald-300">80.17→80.77%</td>
+                        <td class="text-emerald-300">0.9269→0.9278 <span class="text-[9px]">(8/10)</span></td>
+                        <td class="text-emerald-300">5 / 4</td>
+                        <td>1.06×</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 my-auto text-xs text-slate-300">
+            <div class="glass-card p-3 border-emerald-500/30">
+                <h4 class="font-bold text-emerald-300 uppercase mb-0.5">Casos favorables en <code>CNN Simple</code> (<code>N=130 arch2</code>)</h4>
+                <p><strong><code>SMO</code> (<code>7/7</code> AUC, <code>Acc p=0.0137*</code>, <code>F1 p=0.010*</code>, <code>AUC p=0.0116*</code>, <code>-854 FP</code>, colapsos <code>9→3</code>)</strong> y <strong><code>b=3</code> (<code>Acc p=0.043*</code>, <code>F1 p=0.020*</code>, <code>+429 TP, -465 FP</code>)</strong>: destacan <code>b=3 SMO B2W9</code> (90.64%, 0 col), <code>B2W25</code> (5/5 métricas, 0 col), <code>B3W0</code> (8-0-2 Acc), <code>B2W1</code> (+300 TP), <code>b=2 SMO B2W49</code> (+2.13% Acc, 8/10 AUC) y <code>b=3 ENT B7W0</code> (+164 TP). En <code>archive</code>: 8/10 AUC y +1.02% Acc.</p>
+            </div>
+            <div class="glass-card p-3 border-rose-500/30">
+                <h4 class="font-bold text-rose-300 uppercase mb-0.5">Casos desfavorables en <code>CNN Simple</code></h4>
+                <p>Con <strong><code>ENT</code></strong> y kernels <code>b=5</code> o <code>b=2 B2W1</code> baja la Accuracy: <strong><code>b=5 ENT B7W0</code></strong> (<code>+59 TP</code>, <code>+365 FP</code> por <code>s605</code>, 1-0-9), <strong><code>b=5 ENT B2W1</code></strong> (<code>-76 TP</code>, 2-1-7) y <strong><code>b=2 ENT B2W1</code></strong> (<code>-34 TP, +182 FP</code>). Faltan <code>VAR</code> y <code>b=5 SMO</code> en Simple.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 9: RESULTADOS MAXBLURPOOL RESNET-18 & CONSOLIDADO -->
+    <section class="slide" data-section="MaxBlur ResNet">
+        <div class="flex items-center justify-between mb-2">
+            <div>
+                <span class="text-xs uppercase tracking-wider text-indigo-400 font-bold">6. Familia Anti-Aliased MaxBlurPool — ResNet-18 (N = 70) y Consolidado (N = 210)</span>
+                <h2 class="text-2xl md:text-3xl font-bold text-white"><code>MaxBlurPool</code> en ResNet-18: Desglose por Kernel, Descriptor y Ventana</h2>
+            </div>
+            <span class="text-xs font-mono text-slate-400">7 / 12</span>
+        </div>
+
+        <div class="glass-card p-3 overflow-x-auto mb-3">
+            <table class="w-full table-clean text-left text-[11px]">
+                <thead>
+                    <tr>
+                        <th>Red — Kernel × Descriptor × Ventana</th>
+                        <th>$N$</th>
+                        <th>$\Delta$ TP / $\Delta$ FP</th>
+                        <th>Sensibilidad</th>
+                        <th>Especificidad</th>
+                        <th>Accuracy [Med]</th>
+                        <th>F1-Score</th>
+                        <th>AUC-ROC [Gan.]</th>
                         <th>Loss (B→M)</th>
                         <th>Colapsos (B/M)</th>
                     </tr>
                 </thead>
                 <tbody class="font-mono">
-                    <tr class="bg-emerald-500/15">
-                        <td class="font-sans font-bold text-emerald-300">ALL <code>ISIC archive2</code> (Simple+RN)</td>
-                        <td>200</td>
-                        <td class="text-emerald-300 font-bold">+328 / -210</td>
-                        <td class="text-emerald-300">87.88→88.21%</td>
-                        <td class="text-emerald-300">92.42→92.64%</td>
-                        <td class="text-emerald-300 font-bold">90.15→90.42% <span class="text-[10px]">(92-10-98)</span></td>
-                        <td class="text-emerald-300 font-bold">90.00→90.28%</td>
-                        <td class="text-emerald-300 font-bold">0.9669→0.9679</td>
-                        <td class="text-emerald-300">0.128→0.127</td>
-                        <td class="text-emerald-300 font-bold">11 / 7</td>
-                    </tr>
-                    <tr class="bg-emerald-500/10">
-                        <td class="font-sans font-bold text-white">Simple — Descriptor <code>SMO</code></td>
-                        <td>70</td>
-                        <td class="text-emerald-300 font-bold">+206 / -854</td>
-                        <td class="text-emerald-300">86.91→87.49%</td>
-                        <td class="text-emerald-300 font-bold">89.41→91.85%</td>
-                        <td class="text-emerald-300 font-bold">88.16→89.67% (p=0.014*)</td>
-                        <td class="text-emerald-300 font-bold">88.18→89.50% (p=0.010*)</td>
-                        <td class="text-emerald-300 font-bold">0.9616→0.9653 (p=0.012*)</td>
-                        <td class="text-emerald-300">0.195→0.193</td>
-                        <td class="text-emerald-300 font-bold">9 / 3</td>
+                    <tr>
+                        <td class="font-sans text-slate-300">ResNet-18 — <code>b=2 VAR B7W0</code> (Desl. 7×7)</td>
+                        <td>10</td>
+                        <td>-46 / <span class="text-emerald-300">-42</span></td>
+                        <td class="text-rose-300">89.86→88.94% <span class="text-[10px]">(p=0.049*)</span></td>
+                        <td class="text-emerald-300">94.58→95.42%</td>
+                        <td>92.22→92.18% <span class="text-[10px]">[92.1]</span></td>
+                        <td>92.03→91.92%</td>
+                        <td>0.9747 = 0.9747 <span class="text-[10px]">(6/10)</span></td>
+                        <td>0.0009→0.0052</td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
                     </tr>
                     <tr>
-                        <td class="font-sans text-amber-300">Simple — Descriptor <code>ENT</code></td>
-                        <td>60</td>
-                        <td><span class="text-emerald-300">+197</span> / <span class="text-rose-300">+737</span></td>
-                        <td class="text-emerald-300">86.90→87.56%</td>
-                        <td>92.70→90.25%</td>
-                        <td>89.80→88.90%</td>
-                        <td>89.51→88.90%</td>
-                        <td>0.9639→0.9623</td>
-                        <td class="text-emerald-300">0.195→0.193</td>
-                        <td>2 / 4</td>
-                    </tr>
-                    <tr>
-                        <td class="font-sans text-slate-200">Simple — <code>maxblur2</code> (b=2)</td>
-                        <td>30</td>
-                        <td>-9 / <span class="text-emerald-300">-21</span></td>
-                        <td>86.99→86.93%</td>
-                        <td class="text-emerald-300">92.15→92.29%</td>
-                        <td class="text-emerald-300">89.57→89.61%</td>
-                        <td class="text-emerald-300">89.33→89.43%</td>
-                        <td class="text-emerald-300">0.9620→0.9628</td>
-                        <td>0.194→0.194</td>
-                        <td>0 / 1</td>
+                        <td class="font-sans text-indigo-200">ResNet-18 — <code>b=3 SMO B2W1</code> (1×1)</td>
+                        <td>10</td>
+                        <td>-50 / <span class="text-emerald-300 font-bold">-48</span></td>
+                        <td class="text-rose-300">90.42→89.42% <span class="text-[10px]">(p=0.049*)</span></td>
+                        <td class="text-emerald-300">94.32→95.28%</td>
+                        <td>92.37→92.35% <span class="text-[10px]">(6-1-3)</span></td>
+                        <td>92.22→92.12%</td>
+                        <td class="text-emerald-300">0.9753→0.9755 <span class="text-[10px]">(6/10)</span></td>
+                        <td class="text-emerald-300">0.0063→0.0032</td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
                     </tr>
                     <tr class="bg-sky-500/10">
-                        <td class="font-sans font-bold text-sky-300">Simple — <code>maxblur3</code> (b=3)</td>
-                        <td>80</td>
-                        <td class="text-emerald-300 font-bold">+429 / -465</td>
-                        <td class="text-emerald-300">86.69→87.77%</td>
-                        <td class="text-emerald-300">89.92→91.08%</td>
-                        <td class="text-emerald-300 font-bold">88.31→89.42% (p=0.043*)</td>
-                        <td class="text-emerald-300 font-bold">88.27→89.33% (p=0.020*)</td>
-                        <td class="text-emerald-300 font-bold">0.9623→0.9647 (p=0.055)</td>
-                        <td class="text-emerald-300">0.196→0.193</td>
-                        <td class="text-emerald-300 font-bold">11 / 4</td>
+                        <td class="font-sans font-semibold text-sky-300">ResNet-18 — <code>b=3 SMO B2W9</code> (3×3)</td>
+                        <td>10</td>
+                        <td>-23 / <span class="text-emerald-300">-29</span></td>
+                        <td>89.88→89.42%</td>
+                        <td class="text-emerald-300 font-bold">95.36→95.94%</td>
+                        <td class="text-emerald-300 font-bold">92.62→92.68% <span class="text-[10px]">[92.8]</span></td>
+                        <td class="text-emerald-300">92.41→92.43%</td>
+                        <td>0.9764→0.9751 <span class="text-[10px]">(2/10)</span></td>
+                        <td class="text-emerald-300">0.0047→0.0042</td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
                     </tr>
                     <tr>
-                        <td class="font-sans text-slate-300">Simple — <code>maxblur5</code> (b=5, ENT)</td>
-                        <td>20</td>
-                        <td>-17 / +369</td>
-                        <td>87.63→87.46%</td>
-                        <td>93.14→89.45%</td>
-                        <td>90.39→88.45%</td>
-                        <td>90.11→88.49%</td>
-                        <td>0.9649→0.9623</td>
-                        <td class="text-emerald-300">0.197→0.193</td>
-                        <td>0 / 2</td>
-                    </tr>
-                    <tr>
-                        <td class="font-sans text-indigo-200">ResNet-18 — <code>SMO</code> (W1 + W9)</td>
-                        <td>20</td>
-                        <td>-73 / <span class="text-emerald-300 font-bold">-77</span></td>
-                        <td>90.15→89.42%</td>
-                        <td class="text-emerald-300 font-bold">94.84→95.61% (p=0.024*)</td>
-                        <td>92.50→92.52% <span class="text-[10px]">[92.75 W9]</span></td>
-                        <td>92.31→92.28%</td>
-                        <td>0.9759→0.9753</td>
-                        <td class="text-emerald-300">0.0055→0.0037</td>
+                        <td class="font-sans text-slate-300">ResNet-18 — <code>b=3 VAR B7W0</code> (Desl. 7×7)</td>
+                        <td>10</td>
+                        <td>-21 / +6</td>
+                        <td>90.10→89.68%</td>
+                        <td>95.18→95.06%</td>
+                        <td>92.64→92.37% <span class="text-[10px]">(2-1-7)</span></td>
+                        <td>92.45→92.16%</td>
+                        <td class="text-emerald-300 font-bold">0.9740→0.9755 <span class="text-[10px]">(8/10)</span></td>
+                        <td class="text-emerald-300">0.0055→0.0032</td>
                         <td class="text-emerald-300 font-bold">0 / 0</td>
                     </tr>
                     <tr class="bg-emerald-500/15">
-                        <td class="font-sans font-bold text-emerald-300">ResNet-18 — <code>ENT</code> (W9/W49/B7W0)</td>
-                        <td>30</td>
-                        <td class="text-emerald-300 font-bold">+65 / +20</td>
-                        <td class="text-emerald-300 font-bold">89.20→89.63%</td>
-                        <td>95.65→95.52%</td>
-                        <td class="text-emerald-300 font-bold">92.43→92.58% <span class="text-[10px]">(16-2-12)</span></td>
-                        <td class="text-emerald-300 font-bold">92.17→92.35%</td>
-                        <td class="text-emerald-300 font-bold">0.9747→0.9753 <span class="text-[10px]">(16-0-14)</span></td>
-                        <td class="text-emerald-300 font-bold">0.0033→0.0022</td>
+                        <td class="font-sans font-bold text-emerald-300">ResNet-18 — <code>b=3 ENT B2W9</code> (3×3)</td>
+                        <td>10</td>
+                        <td class="text-emerald-300 font-bold">+16 / -7</td>
+                        <td class="text-emerald-300">89.10→89.42%</td>
+                        <td class="text-emerald-300">95.62→95.76%</td>
+                        <td class="text-emerald-300 font-bold">92.36→92.59% <span class="text-[10px]">[92.8]</span></td>
+                        <td class="text-emerald-300">92.10→92.34%</td>
+                        <td class="text-emerald-300 font-bold">0.9737→0.9753 <span class="text-[10px]">(7/10)</span></td>
+                        <td class="text-emerald-300 font-bold">0.0031→0.0011</td>
                         <td class="text-emerald-300 font-bold">0 / 0</td>
                     </tr>
-                    <tr>
-                        <td class="font-sans text-slate-300">ResNet-18 — <code>VAR</code> (b2/b3 B7W0)</td>
-                        <td>20</td>
-                        <td>-67 / <span class="text-emerald-300">-36</span></td>
-                        <td>89.98→89.31%</td>
-                        <td class="text-emerald-300">94.88→95.24%</td>
-                        <td>92.43→92.28%</td>
-                        <td>92.24→92.04%</td>
-                        <td class="text-emerald-300">0.9744→0.9751 <span class="text-[10px]">(14-0-6)</span></td>
-                        <td>0.0032→0.0042</td>
+                    <tr class="bg-emerald-500/15">
+                        <td class="font-sans font-bold text-emerald-300">ResNet-18 — <code>b=3 ENT B2W49</code> (7×7)</td>
+                        <td>10</td>
+                        <td class="text-emerald-300 font-bold">+33 / +7</td>
+                        <td class="text-emerald-300 font-bold">89.24→89.90%</td>
+                        <td>95.50→95.36%</td>
+                        <td class="text-emerald-300 font-bold">92.37→92.63% <span class="text-[10px]">(6-0-4)</span></td>
+                        <td class="text-emerald-300 font-bold">92.12→92.43%</td>
+                        <td class="text-emerald-300">0.9748→0.9750 <span class="text-[10px]">(5/10)</span></td>
+                        <td>0.0021→0.0030</td>
                         <td class="text-emerald-300 font-bold">0 / 0</td>
                     </tr>
-                    <tr>
-                        <td class="font-sans text-indigo-200 font-semibold">ResNet-18 — <code>ALL</code> Real</td>
+                    <tr class="bg-emerald-500/10">
+                        <td class="font-sans font-semibold text-emerald-200">ResNet-18 — <code>b=3 ENT B7W0</code> (Desl. 7×7)</td>
+                        <td>10</td>
+                        <td class="text-emerald-300 font-bold">+16 / +20</td>
+                        <td class="text-emerald-300">89.26→89.58%</td>
+                        <td>95.84→95.44%</td>
+                        <td>92.55→92.51% <span class="text-[10px]">[92.5]</span></td>
+                        <td>92.30→92.28%</td>
+                        <td class="text-emerald-300">0.9755→0.9756 <span class="text-[10px]">(4/10)</span></td>
+                        <td class="text-emerald-300">0.0046→0.0026</td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                    </tr>
+                    <tr class="bg-slate-800/60 font-semibold">
+                        <td class="font-sans text-indigo-200">Subtotal ResNet-18 — <code>MaxBlurPool</code> (1.00×)</td>
                         <td>70</td>
                         <td>-75 / <span class="text-emerald-300 font-bold">-93</span></td>
                         <td>89.69→89.48%</td>
                         <td class="text-emerald-300">95.20→95.47%</td>
-                        <td class="text-emerald-300">92.45→92.47% <span class="text-[10px]">[92.50]</span></td>
+                        <td class="text-emerald-300">92.45→92.47% <span class="text-[10px]">[92.5]</span></td>
                         <td class="text-emerald-300">92.23→92.24%</td>
-                        <td class="text-emerald-300">0.9749→0.9753 <span class="text-[10px]">(38-0-32)</span></td>
+                        <td class="text-emerald-300">0.9749→0.9753 <span class="text-[10px]">(38/70)</span></td>
                         <td class="text-emerald-300">0.0039→0.0032</td>
                         <td class="text-emerald-300 font-bold">0 / 0</td>
                     </tr>
-                    <tr>
-                        <td class="font-sans text-slate-400"><code>ISIC archive</code> (Simple SMO B2W1)</td>
-                        <td>10</td>
-                        <td>-47 / <span class="text-emerald-300">-114</span></td>
-                        <td>88.10→86.53%</td>
-                        <td class="text-emerald-300">73.53→76.69%</td>
-                        <td class="text-emerald-300">80.15→81.17% <span class="text-[10px]">[83.03]</span></td>
-                        <td class="text-emerald-300">80.17→80.77%</td>
-                        <td class="text-emerald-300">0.9269→0.9278 <span class="text-[10px]">(8-0-2)</span></td>
-                        <td>0.297→0.299</td>
-                        <td class="text-emerald-300">5 / 4</td>
+                    <tr class="bg-emerald-500/20 font-bold">
+                        <td class="font-sans text-white">TOTAL <code>MaxBlur</code> <code>ISIC archive2</code> (Simple+RN)</td>
+                        <td><strong>200</strong></td>
+                        <td class="text-emerald-300">+328 / -210</td>
+                        <td class="text-emerald-300">87.88→88.21%</td>
+                        <td class="text-emerald-300">92.42→92.64%</td>
+                        <td class="text-emerald-300">90.15→90.42% <span class="text-[10px]">(92-10-98)</span></td>
+                        <td class="text-emerald-300">90.00→90.28%</td>
+                        <td class="text-emerald-300">0.9669→0.9679 <span class="text-[10px]">(104/200)</span></td>
+                        <td class="text-emerald-300">0.128→0.127</td>
+                        <td class="text-emerald-300">11 / 7</td>
                     </tr>
-                    <tr class="bg-slate-800/70">
-                        <td class="font-sans font-bold text-indigo-200">ALL incl. <code>archive</code> (Total)</td>
+                    <tr class="bg-slate-900/70 font-bold">
+                        <td class="font-sans text-indigo-200">TOTAL <code>MaxBlur</code> incl. <code>archive</code> (1.00×)</td>
                         <td><strong>210</strong></td>
-                        <td class="text-emerald-300 font-bold">+281 / -324</td>
+                        <td class="text-emerald-300">+281 / -324</td>
                         <td class="text-emerald-300">87.89→88.13%</td>
                         <td class="text-emerald-300">91.53→91.88%</td>
-                        <td class="text-emerald-300 font-bold">89.68→89.98% <span class="text-[10px]">[91.2]</span></td>
+                        <td class="text-emerald-300">89.68→89.98% <span class="text-[10px]">[91.2]</span></td>
                         <td class="text-emerald-300">89.53→89.83%</td>
-                        <td class="text-emerald-300">0.9650→0.9660 <span class="text-[10px]">(112-0-98)</span></td>
+                        <td class="text-emerald-300">0.9650→0.9660 <span class="text-[10px]">(112/210)</span></td>
                         <td class="text-emerald-300">0.136→0.135</td>
-                        <td class="text-emerald-300 font-bold">16 / 11</td>
+                        <td class="text-emerald-300">16 / 11</td>
                     </tr>
                 </tbody>
             </table>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-auto text-xs text-slate-300">
-            <div class="glass-card p-4 border-emerald-500/30">
-                <h4 class="font-bold text-emerald-300 uppercase mb-1">¿Por qué MorphPool vence globalmente a MaxBlurPool?</h4>
-                <p>En <code>CNN Simple SMO</code> (N=70), vence en AUC en <strong>7/7 carpetas</strong>, recorta un <strong>23% los FP (-854)</strong> y gana significativamente incluso en el subconjunto limpio N=59 (90.11→90.31%). En <code>maxblur/resnet/SMO/</code> queda aún <strong>1 carpeta residual <code>Gated SMO B2W1</code> (N=10: +12 TP, 2.40×)</strong> consolidada en Slide 9 tras reubicarse los bloques <code>ENT</code> y <code>Mixed</code> a <code>mgt/</code>.</p>
+            <div class="glass-card p-3.5 border-emerald-500/30">
+                <h4 class="font-bold text-emerald-300 uppercase mb-1">Resultados en <code>ResNet-18</code> y Global (<code>N=200/210</code>)</h4>
+                <p>En <code>ResNet-18</code> (<code>0/70</code> colapsos, <code>1.00×</code>), <strong><code>ENT</code> suma +65 TP / -65 FN</strong>: <strong><code>ENT B2W9</code></strong> mejora en las 7 columnas (<code>+16 TP, -7 FP, 92.59% Acc, 7/10 AUC</code>) y <strong><code>ENT B2W49</code></strong> aporta <strong>+33 TP</strong> (<code>92.63%</code> Acc). En precisión destaca <strong><code>SMO B2W9</code> (92.68% Acc, 95.94% Spec)</strong>, con saldo positivo en <code>archive2</code> (<strong>+328 TP, -210 FP, 90.42%</strong>).</p>
             </div>
-            <div class="glass-card p-4 border-sky-500/30">
-                <h4 class="font-bold text-sky-300 uppercase mb-1">Nuevo Descubrimiento en ResNet-18: <code>ENT</code> Salva +65 Melanomas</h4>
-                <p>Mientras <code>maxblur3 SMO/VAR (B7W0)</code> ceden TP (-73 y -67), las 3 baterías de <strong><code>ENT</code> (B2W49 +33 TP [s133 +20], B2W9 +16 TP [s408 +16] y -7 FP, B7W0 +16 TP) suman +65 TP (-65 FN)</strong>, suben Acc a <strong>92.58%</strong> (mediana <strong>92.75%</strong> en B2W9) y bajan Loss (0.0033→0.0022), con <strong>paridad 1.00×</strong> y <code>0</code> colapsos.</p>
+            <div class="glass-card p-3.5 border-rose-500/30">
+                <h4 class="font-bold text-rose-300 uppercase mb-1">Casos desfavorables y pendientes</h4>
+                <p>Con <strong><code>SMO</code></strong> (<code>B2W1</code> <code>p=0.049*</code>) y <strong><code>VAR B7W0</code></strong> (<code>b=2</code> <code>p=0.049*</code>), <code>MaxBlur</code> obtiene más TP (<code>-73</code> y <code>-67 TP</code>), aunque <code>MorphPool</code> reduce <code>-77</code> y <code>-36 FP</code> (<code>Spec p=0.024*</code> en SMO, <code>8/10</code> AUC en <code>b=3 VAR</code>). Faltan <strong><code>VAR B2W9/B2W49</code></strong> y <strong><code>b=5</code></strong> en ResNet-18. <em>(En <code>maxblur/resnet/SMO/</code> queda <code>Gated SMO B2W1</code>, incluida en Slide 9.)</em></p>
             </div>
         </div>
     </section>
 
-    <!-- SLIDE 9: MIXED / GATED / TREE -->
-    <section class="slide" data-section="Mixed/Gated/Tree">
-        <div class="flex items-center justify-between mb-3">
+    <!-- SLIDE 10: MGT CNN SIMPLE -->
+    <section class="slide" data-section="MGT Simple">
+        <div class="flex items-center justify-between mb-2">
             <div>
-                <span class="text-xs uppercase tracking-wider text-amber-400 font-bold">8. Familia Generalizing Pooling (AISTATS 2016) — N = 303 Únicos</span>
-                <h2 class="text-3xl font-bold text-white">Mixed, Gated &amp; Tree2: Empate Limpio en Simple y Victoria Significativa en ResNet-18</h2>
+                <span class="text-xs uppercase tracking-wider text-amber-400 font-bold">7. Familia Generalizing Pooling (AISTATS 2016) — CNN Simple (N = 129)</span>
+                <h2 class="text-2xl md:text-3xl font-bold text-white"><code>Mixed, Gated &amp; Tree2</code> en CNN Simple: Desglose por Método, Descriptor y Ventana</h2>
             </div>
-            <span class="text-xs font-mono text-slate-400">9 / 11</span>
+            <span class="text-xs font-mono text-slate-400">8 / 12</span>
         </div>
 
-        <div class="glass-card p-3 overflow-x-auto mb-3">
-            <table class="w-full table-clean text-left">
+        <div class="glass-card p-2 overflow-x-auto mb-2">
+            <table class="w-full table-clean text-left text-[10.5px] [&_th]:!py-1 [&_td]:!py-0.5 [&_th]:!px-1.5 [&_td]:!px-1.5">
                 <thead>
                     <tr>
-                        <th>Subgrupo (Deduplicado)</th>
+                        <th>Método — Descriptor × Ventana</th>
                         <th>$N$</th>
                         <th>$\Delta$ TP / $\Delta$ FP</th>
                         <th>Sensibilidad</th>
                         <th>Especificidad</th>
-                        <th>Accuracy Media → <span class="text-emerald-300">[Mediana]</span></th>
-                        <th>Acc Limpio (N)</th>
-                        <th>AUC-ROC [p / G-E-P]</th>
+                        <th>Accuracy [Med]</th>
+                        <th>F1-Score</th>
+                        <th>AUC-ROC [Gan.]</th>
                         <th>Colapsos (B/M)</th>
                         <th>Speedup</th>
                     </tr>
                 </thead>
                 <tbody class="font-mono">
+                    <tr>
+                        <td class="font-sans text-amber-200"><code>Gated</code> — <code>SMO B2W1</code> (1×1)</td>
+                        <td>10</td>
+                        <td>-14 / <span class="text-emerald-300">-15</span></td>
+                        <td>84.74→84.46%</td>
+                        <td class="text-emerald-300">94.54→94.84%</td>
+                        <td class="text-emerald-300">89.64→89.65% <span class="text-[9px]">(6-1-3)</span></td>
+                        <td>88.99→88.94%</td>
+                        <td>0.9652→0.9642 <span class="text-[9px]">(4/10)</span></td>
+                        <td>1 / 1</td>
+                        <td>1.25×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-sky-200"><code>Gated</code> — <code>SMO B2W9</code> (3×3)</td>
+                        <td>10</td>
+                        <td><span class="text-emerald-300">+27</span> / +126</td>
+                        <td class="text-emerald-300">87.10→87.64%</td>
+                        <td>93.06→90.54%</td>
+                        <td>90.08→89.09% <span class="text-[9px]">[91.0] (6-0-4)</span></td>
+                        <td>89.81→89.23%</td>
+                        <td>0.9649→0.9637 <span class="text-[9px]">(5/10)</span></td>
+                        <td>0 / 1 <span class="text-[9px]">(s584)</span></td>
+                        <td>1.24×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-rose-200"><code>Gated</code> — <code>SMO B2W49</code> (7×7)</td>
+                        <td>10</td>
+                        <td><span class="text-emerald-300">+20</span> / +415</td>
+                        <td class="text-emerald-300">89.42→89.82%</td>
+                        <td>89.18→80.88%</td>
+                        <td>89.30→85.35% <span class="text-[9px]">[90.3]</span></td>
+                        <td>89.45→86.82%</td>
+                        <td>0.9640→0.9550 <span class="text-[9px]">(2/10)</span></td>
+                        <td>0 / 2 <span class="text-[9px]">(s979)</span></td>
+                        <td>1.24×</td>
+                    </tr>
+                    <tr class="bg-sky-500/10">
+                        <td class="font-sans font-semibold text-sky-300"><code>Gated</code> — <code>SMO B3W0</code> (Desl. 3×3)</td>
+                        <td>10</td>
+                        <td class="text-emerald-300">+6 / -12</td>
+                        <td class="text-emerald-300">87.06→87.18%</td>
+                        <td class="text-emerald-300">93.62→93.86%</td>
+                        <td class="text-emerald-300 font-bold">90.34→90.52% <span class="text-[9px]">[90.8]</span></td>
+                        <td class="text-emerald-300">90.02→90.21%</td>
+                        <td>0.9673→0.9646 <span class="text-[9px]">(2/10)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>1.24×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-slate-300"><code>Gated</code> — <code>SMO B7W0</code> (Desl. 7×7)</td>
+                        <td>10</td>
+                        <td>-119 / <span class="text-emerald-300">-4</span></td>
+                        <td>88.74→86.36%</td>
+                        <td class="text-emerald-300">92.02→92.10%</td>
+                        <td>90.38→89.23% <span class="text-[9px]">[90.9]</span></td>
+                        <td>90.22→88.98%</td>
+                        <td>0.9624→0.9605 <span class="text-[9px]">(6/10)</span></td>
+                        <td>0 / 1</td>
+                        <td>1.24×</td>
+                    </tr>
+                    <tr class="bg-emerald-500/10">
+                        <td class="font-sans font-semibold text-emerald-300"><code>Gated</code> — <code>VAR B2W1</code> (1×1)</td>
+                        <td>10</td>
+                        <td><span class="text-emerald-300 font-bold">+50</span> / +9</td>
+                        <td class="text-emerald-300 font-bold">87.22→88.22%</td>
+                        <td>90.54→90.36%</td>
+                        <td class="text-emerald-300 font-bold">88.88→89.29% <span class="text-[9px]">[90.4]</span></td>
+                        <td class="text-emerald-300">88.97→89.26%</td>
+                        <td class="text-emerald-300">0.9666→0.9669 <span class="text-[9px]">(4/10)</span></td>
+                        <td>1 / 1</td>
+                        <td>1.24×</td>
+                    </tr>
                     <tr class="bg-emerald-500/15">
-                        <td class="font-sans font-extrabold text-white"><code>ResNet-18</code> M+G (<code>archive2</code>)</td>
-                        <td><strong>120</strong></td>
-                        <td class="text-emerald-300 font-extrabold">+142 / +110</td>
-                        <td class="text-emerald-300 font-bold">89.18→89.41% (p=0.032*)</td>
-                        <td>95.59→95.40%</td>
-                        <td class="text-emerald-300 font-bold">92.38→92.41% <span class="text-[10px]">[92.45]</span></td>
-                        <td class="text-emerald-300">92.41% (120/120)</td>
-                        <td class="text-emerald-300 font-extrabold">0.9744→0.9754 (p=0.0049**)</td>
-                        <td class="text-emerald-300 font-bold">0 / 0</td>
-                        <td class="text-emerald-300 font-bold">2.37×</td>
-                    </tr>
-                    <tr class="bg-emerald-500/10">
-                        <td class="font-sans font-semibold text-amber-300"><code>Gated</code> ResNet-18 (<code>archive2</code>)</td>
-                        <td>74</td>
-                        <td class="text-emerald-300 font-bold">+81 / +65</td>
-                        <td class="text-emerald-300">89.12→89.34%</td>
-                        <td>95.64→95.46%</td>
-                        <td class="text-emerald-300">92.38→92.40% <span class="text-[10px]">[92.45]</span></td>
-                        <td class="text-emerald-300">92.40% (74/74)</td>
-                        <td class="text-emerald-300 font-bold">0.9745→0.9758 (p=0.0020**)</td>
-                        <td class="text-emerald-300 font-bold">0 / 0</td>
-                        <td class="text-emerald-300 font-bold">2.41×</td>
-                    </tr>
-                    <tr class="bg-emerald-500/10">
-                        <td class="font-sans font-semibold text-sky-300"><code>Mixed</code> ResNet-18 (<code>archive2</code>)</td>
-                        <td>46</td>
-                        <td class="text-emerald-300 font-bold">+61 / +45</td>
-                        <td class="text-emerald-300">89.27→89.53%</td>
-                        <td>95.50→95.30%</td>
-                        <td class="text-emerald-300">92.38→92.42% <span class="text-[10px]">[92.45]</span></td>
-                        <td class="text-emerald-300">92.42% (46/46)</td>
-                        <td class="text-emerald-300">0.9744→0.9748 (25-0-21)</td>
-                        <td class="text-emerald-300 font-bold">0 / 0</td>
-                        <td class="text-emerald-300 font-bold">2.31×</td>
+                        <td class="font-sans font-bold text-emerald-300"><code>Gated</code> — <code>VAR B2W9</code> (3×3)</td>
+                        <td>10</td>
+                        <td class="text-emerald-300 font-bold">+93 / -37</td>
+                        <td class="text-emerald-300 font-bold">86.22→88.08%</td>
+                        <td class="text-emerald-300">89.00→89.74%</td>
+                        <td class="text-emerald-300 font-bold">87.61→88.91% <span class="text-[9px]">(6-1-3)</span></td>
+                        <td class="text-emerald-300 font-bold">87.55→88.93%</td>
+                        <td class="text-emerald-300 font-bold">0.9620→0.9633 <span class="text-[9px]">(8/10)</span></td>
+                        <td class="text-emerald-300 font-bold">2 / 1</td>
+                        <td>1.24×</td>
                     </tr>
                     <tr>
-                        <td class="font-sans text-slate-300"><code>Mixed</code> ResNet-18 (<code>archive</code> + <code>2k_2</code>)</td>
-                        <td>54</td>
-                        <td class="text-rose-300">-122 / +6</td>
-                        <td>87.51→86.76%</td>
-                        <td>90.27=90.27%</td>
-                        <td>88.94→88.58%</td>
-                        <td>88.58% (54/54)</td>
-                        <td class="text-emerald-300">0.9594→0.9606 (30-0-24)</td>
+                        <td class="font-sans text-sky-200"><code>Gated</code> — <code>VAR B2W49</code> (7×7)</td>
+                        <td>10</td>
+                        <td><span class="text-emerald-300">+25</span> / +44</td>
+                        <td class="text-emerald-300">87.54→88.04%</td>
+                        <td>94.02→93.14%</td>
+                        <td>90.78→90.59% <span class="text-[9px]">(6-0-4)</span></td>
+                        <td>90.48→90.35%</td>
+                        <td class="text-emerald-300">0.9657→0.9659 <span class="text-[9px]">(6/10)</span></td>
                         <td class="text-emerald-300 font-bold">0 / 0</td>
-                        <td class="text-emerald-300 font-bold">2.27×</td>
+                        <td>1.25×</td>
                     </tr>
                     <tr>
-                        <td class="font-sans font-semibold text-white"><code>CNN Simple</code> ALL (M+G+T)</td>
-                        <td>129</td>
+                        <td class="font-sans text-slate-300"><code>Gated</code> — <code>VAR B3W0</code> (Desl. 3×3)</td>
+                        <td>10</td>
+                        <td>-58 / +47</td>
+                        <td>88.04→86.88%</td>
+                        <td>93.00→92.06%</td>
+                        <td>90.52→89.47% <span class="text-[9px]">[91.0]</span></td>
+                        <td>90.30→89.28%</td>
+                        <td>0.9663→0.9655 <span class="text-[9px]">(4/10)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>1.24×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-slate-300"><code>Gated</code> — <code>VAR B7W0</code> (Desl. 7×7)</td>
+                        <td>10</td>
+                        <td>-82 / <span class="text-emerald-300">-9</span></td>
+                        <td>85.62→83.98%</td>
+                        <td class="text-emerald-300">93.22→93.40%</td>
+                        <td>89.42→88.69% <span class="text-[9px]">(6-0-4)</span></td>
+                        <td>88.91→87.64%</td>
+                        <td>0.9635→0.9603 <span class="text-[9px]">(4/10)</span></td>
+                        <td>0 / 1</td>
+                        <td>1.24×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-rose-200"><code>Mixed</code> — <code>SMO B2W9</code> (Dedup.)</td>
+                        <td>10</td>
+                        <td>-112 / +74</td>
+                        <td>87.96→85.72%</td>
+                        <td>93.12→91.64%</td>
+                        <td>90.54→88.68% <span class="text-[9px]">[90.8]</span></td>
+                        <td>90.31→88.48%</td>
+                        <td>0.9667→0.9657 <span class="text-[9px]">(5/10)</span></td>
+                        <td>0 / 2 <span class="text-[9px]">(s759)</span></td>
+                        <td>1.19×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-slate-200"><code>Tree2</code> — <code>SMO B2W1</code> (1×1)</td>
+                        <td>10</td>
+                        <td><span class="text-emerald-300">+33</span> / +48</td>
+                        <td class="text-emerald-300">87.54→88.20%</td>
+                        <td>91.12→90.16%</td>
+                        <td>89.33→89.18% <span class="text-[9px]">[90.1]</span></td>
+                        <td class="text-emerald-300">89.14→89.16%</td>
+                        <td>0.9662→0.9643 <span class="text-[9px]">(2/10)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>1.33×</td>
+                    </tr>
+                    <tr class="bg-sky-500/10">
+                        <td class="font-sans font-semibold text-sky-300"><code>Tree2</code> — <code>SMO B2W9</code> (HTML)</td>
+                        <td>9</td>
+                        <td><span class="text-emerald-300 font-bold">+138</span> / +356</td>
+                        <td class="text-emerald-300 font-bold">85.44→88.51% <span class="text-[9px]">(p=0.092)</span></td>
+                        <td>92.22→84.31%</td>
+                        <td>88.83→86.41% <span class="text-[9px]">[90.3]</span></td>
+                        <td>88.49→87.28%</td>
+                        <td>0.9646→0.9555 <span class="text-[9px]">(4/9)</span></td>
+                        <td>0 / 2</td>
+                        <td>1.33×</td>
+                    </tr>
+                    <tr class="bg-slate-800/70 font-bold">
+                        <td class="font-sans text-white">TOTAL <code>CNN Simple</code> M+G+T (<code>archive2</code>)</td>
+                        <td><strong>129</strong></td>
                         <td><span class="text-emerald-300">+7</span> / +1042</td>
-                        <td>87.14→87.15%</td>
+                        <td class="text-emerald-300">87.14→87.15%</td>
                         <td>92.20→90.59%</td>
-                        <td>89.67→88.87% <span class="text-emerald-300">[90.7=90.7]</span></td>
-                        <td>90.22→90.17% <span class="text-[10px]">(55-7-54)</span></td>
-                        <td>0.9650→0.9628</td>
+                        <td>89.67→88.87% <span class="text-[9px]">[90.7=90.7]</span></td>
+                        <td>89.44→88.82%</td>
+                        <td>0.9650→0.9628 <span class="text-[9px]">(56/129)</span></td>
                         <td>4 / 12</td>
                         <td class="text-emerald-300">1.25×</td>
                     </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 my-auto text-xs text-slate-300">
+            <div class="glass-card p-3 border-emerald-500/30">
+                <h4 class="font-bold text-emerald-300 uppercase mb-0.5">Casos favorables en <code>CNN Simple</code></h4>
+                <p>Empate en mediana (<strong>90.70% = 90.70%</strong>) y en el subconjunto sin colapsos (<strong>116/129: 90.22→90.17%, 55-7-54</strong>). Destacan <strong><code>Gated VAR B2W9</code> (+93 TP, -37 FP, +1.30% Acc, 8/10 AUC)</strong>, <strong><code>Gated VAR B2W1</code> (+50 TP, 8-0-2 TP)</strong>, <strong><code>Gated SMO B3W0</code> (0 colapsos, 90.52% Acc)</strong> y <strong><code>Tree2</code> (+171 TP</strong> a <code>1.33×</code> velocidad).</p>
+            </div>
+            <div class="glass-card p-3 border-rose-500/30">
+                <h4 class="font-bold text-rose-300 uppercase mb-0.5">Casos extremos (umbral <code>0.5</code>)</h4>
+                <p>La caída de Especificidad/Accuracy viene de 4 colapsos puntuales en MorphPool: <strong><code>Gated SMO B2W49 s979</code> (-31.7% Acc)</strong>, <strong><code>Gated SMO B2W9 s584</code> (-17.8%)</strong>, <strong><code>Tree2 B2W9 s29</code> (-15.7%)</strong> y <strong><code>Mixed B2W9 s759</code> (-13.4%)</strong>. Sin ellos, <code>Mixed</code> sube a 90.84% (8/10) y <code>Gated SMO B2W9</code> a 90.87%.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 11: MGT RESNET-18 ARCHIVE2 -->
+    <section class="slide" data-section="MGT ResNet (arch2)">
+        <div class="flex items-center justify-between mb-2">
+            <div>
+                <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">8. Familia Generalizing Pooling — ResNet-18 ISIC archive2 (N = 120, 0 colapsos)</span>
+                <h2 class="text-2xl md:text-3xl font-bold text-white"><code>Gated &amp; Mixed</code> en ResNet-18 (<code>archive2</code>): Desglose por Método, Descriptor y Ventana</h2>
+            </div>
+            <span class="text-xs font-mono text-slate-400">9 / 12</span>
+        </div>
+
+        <div class="glass-card p-2 overflow-x-auto mb-2.5">
+            <table class="w-full table-clean text-left text-[10.5px] [&_th]:!py-1 [&_td]:!py-0.5 [&_th]:!px-1.5 [&_td]:!px-1.5">
+                <thead>
                     <tr>
-                        <td class="font-sans text-slate-200"><code>Gated</code> Simple — <code>SMO</code></td>
-                        <td>50</td>
-                        <td>-80 / +510</td>
-                        <td>87.41→87.09%</td>
-                        <td>92.48→90.44%</td>
-                        <td>89.95→88.77% <span class="text-emerald-300">[90.85]</span></td>
-                        <td class="text-emerald-300">90.26→90.32% <span class="text-[10px]">(24-1-20)</span></td>
-                        <td>0.9648→0.9616</td>
-                        <td>1 / 5</td>
-                        <td>1.24×</td>
+                        <th>Método — Descriptor × Ventana (Auditoría)</th>
+                        <th>$N$</th>
+                        <th>$\Delta$ TP / $\Delta$ FP</th>
+                        <th>Sensibilidad</th>
+                        <th>Especificidad</th>
+                        <th>Accuracy [Med / G-E-P]</th>
+                        <th>F1-Score</th>
+                        <th>AUC-ROC [p / Gan.]</th>
+                        <th>Colapsos (B/M)</th>
+                        <th>Speedup</th>
+                    </tr>
+                </thead>
+                <tbody class="font-mono">
+                    <tr class="bg-emerald-500/10">
+                        <td class="font-sans font-semibold text-amber-200"><code>Gated</code> — <code>SMO B2W1</code> (mgt+mb/SMO)</td>
+                        <td>20</td>
+                        <td class="text-emerald-300 font-bold">+28 / +14</td>
+                        <td class="text-emerald-300">89.09→89.37%</td>
+                        <td>95.70→95.56%</td>
+                        <td class="text-emerald-300">92.40→92.47% <span class="text-[9px]">(12-0-8)</span></td>
+                        <td class="text-emerald-300">92.13→92.22%</td>
+                        <td class="text-emerald-300 font-bold">0.9737→0.9756 <span class="text-[9px]">(p=0.008**, 15/20)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td class="text-emerald-300 font-bold">2.40×</td>
                     </tr>
                     <tr>
-                        <td class="font-sans text-emerald-300"><code>Gated</code> Simple — <code>VAR</code></td>
-                        <td>50</td>
-                        <td class="text-emerald-300 font-bold">+28 / +54</td>
-                        <td class="text-emerald-300">86.93→87.04%</td>
-                        <td>91.96→91.74%</td>
-                        <td>89.44→89.39% <span class="text-sky-300">[90.65=90.65]</span></td>
-                        <td>90.28→90.06% <span class="text-[10px]">(21-4-21)</span></td>
-                        <td>0.9648→0.9644 <span class="text-[10px]">(26-0-24)</span></td>
-                        <td>3 / 3</td>
-                        <td>1.24×</td>
+                        <td class="font-sans text-amber-200"><code>Gated</code> — <code>VAR B2W1</code> (1×1)</td>
+                        <td>10</td>
+                        <td class="text-emerald-300 font-bold">+26 / +24</td>
+                        <td class="text-emerald-300 font-bold">88.70→89.22%</td>
+                        <td>96.06→95.58%</td>
+                        <td class="text-emerald-300">92.38→92.40% <span class="text-[9px]">[92.5]</span></td>
+                        <td class="text-emerald-300">92.09→92.15%</td>
+                        <td class="text-emerald-300">0.9748→0.9756 <span class="text-[9px]">(7/10)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.41×</td>
+                    </tr>
+                    <tr class="bg-emerald-500/15">
+                        <td class="font-sans font-bold text-emerald-300"><code>Gated</code> — <code>VAR B2W49</code> (7×7)</td>
+                        <td>10</td>
+                        <td class="text-emerald-300 font-bold">+13 / -19</td>
+                        <td class="text-emerald-300">89.00→89.26%</td>
+                        <td class="text-emerald-300 font-bold">95.74→96.12%</td>
+                        <td class="text-emerald-300 font-bold">92.37→92.69% <span class="text-[9px]">(7-0-3)</span></td>
+                        <td class="text-emerald-300 font-bold">92.11→92.43%</td>
+                        <td class="text-emerald-300 font-bold">0.9746→0.9758 <span class="text-[9px]">(7/10, 0.9826)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.41×</td>
                     </tr>
                     <tr>
-                        <td class="font-sans text-slate-200"><code>Tree2</code> + <code>Mixed</code> (Simple SMO)</td>
-                        <td>19 + 10</td>
-                        <td><span class="text-emerald-300">+171</span> / -112</td>
-                        <td>Tree2: 88.35%</td>
-                        <td>Mixed limpias: <span class="text-emerald-300">95.23%</span></td>
-                        <td>Med: <span class="text-emerald-300">90.30%</span> / <span class="text-emerald-300">90.85%</span></td>
-                        <td class="text-emerald-300">89.76% / 90.84%</td>
-                        <td>0.9602 / 0.9657 <span class="text-[10px]">[0.9686]</span></td>
-                        <td>0/2 | 0/2</td>
-                        <td>1.33× / 1.19×</td>
+                        <td class="font-sans text-amber-200"><code>Gated</code> — <code>VAR B7W0</code> (HTML_ONLY)</td>
+                        <td>4</td>
+                        <td class="text-emerald-300 font-bold">+5 / -1</td>
+                        <td class="text-emerald-300 font-bold">89.80→90.05%</td>
+                        <td class="text-emerald-300">94.95→95.00%</td>
+                        <td class="text-emerald-300">92.38→92.53% <span class="text-[9px]">[92.7]</span></td>
+                        <td class="text-emerald-300">92.17→92.33%</td>
+                        <td class="text-emerald-300">0.9739→0.9753 <span class="text-[9px]">(2/4)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.40×</td>
                     </tr>
-                    <tr class="bg-slate-800/70">
-                        <td class="font-sans font-bold text-amber-200">ALL <code>M+G+T</code> (<code>archive2</code>)</td>
-                        <td>249</td>
-                        <td class="text-emerald-300 font-bold">+149 / +1152</td>
+                    <tr class="bg-sky-500/10">
+                        <td class="font-sans font-semibold text-sky-300"><code>Gated</code> — <code>ENT B2W49</code> (7×7)</td>
+                        <td>10</td>
+                        <td class="text-emerald-300">+12 / +16</td>
+                        <td class="text-emerald-300">89.46→89.70%</td>
+                        <td>95.22→94.90%</td>
+                        <td>92.34→92.30% <span class="text-[9px]">(6-0-4)</span></td>
+                        <td>92.11→92.10%</td>
+                        <td class="text-emerald-300 font-bold">0.9745→0.9764 <span class="text-[9px]">(p=0.048*, 8/10)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.41×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-slate-300"><code>Gated</code> — <code>ENT B7W0</code> (10+10 HTML fus.)</td>
+                        <td>20</td>
+                        <td>-3 / +31</td>
+                        <td>89.11→89.08%</td>
+                        <td>95.67→95.36%</td>
+                        <td>92.39→92.22% <span class="text-[9px]">(10-0-10)</span></td>
+                        <td>92.13→91.97%</td>
+                        <td class="text-emerald-300">0.9751→0.9758 <span class="text-[9px]">(10/20)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.41×</td>
+                    </tr>
+                    <tr class="bg-slate-800/60 font-semibold">
+                        <td class="font-sans text-amber-300">Subtotal ResNet-18 — <code>GatedPool2d</code></td>
+                        <td><strong>74</strong></td>
+                        <td class="text-emerald-300">+81 / +65</td>
+                        <td class="text-emerald-300">89.12→89.34%</td>
+                        <td>95.64→95.46%</td>
+                        <td class="text-emerald-300">92.38→92.40% <span class="text-[9px]">(41-0-33)</span></td>
+                        <td class="text-emerald-300">92.12→92.16%</td>
+                        <td class="text-emerald-300 font-bold">0.9745→0.9758 <span class="text-[9px]">(p=0.0020**, 49/74)</span></td>
+                        <td class="text-emerald-300">0 / 0</td>
+                        <td class="text-emerald-300">2.41×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-sky-200"><code>Mixed</code> — <code>VAR B2W9</code> (3×3)</td>
+                        <td>10</td>
+                        <td class="text-emerald-300 font-bold">+21 / +37</td>
+                        <td class="text-emerald-300 font-bold">89.34→89.76%</td>
+                        <td>95.76→95.02%</td>
+                        <td>92.55→92.39% <span class="text-[9px]">(5-0-5)</span></td>
+                        <td>92.30→92.19%</td>
+                        <td>0.9747→0.9742 <span class="text-[9px]">(0.9800)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.31×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-sky-200"><code>Mixed</code> — <code>VAR B2W49</code> (7×7)</td>
+                        <td>10</td>
+                        <td>-7 / <span class="text-emerald-300 font-bold">-19</span></td>
+                        <td>89.54→89.40%</td>
+                        <td class="text-emerald-300">95.08→95.46%</td>
+                        <td class="text-emerald-300">92.31→92.43% <span class="text-[9px]">(6-1-3, 93.8%)</span></td>
+                        <td class="text-emerald-300">92.09→92.19%</td>
+                        <td class="text-emerald-300">0.9750→0.9751 <span class="text-[9px]">[0.9761]</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.31×</td>
+                    </tr>
+                    <tr class="bg-sky-500/10">
+                        <td class="font-sans font-semibold text-sky-300"><code>Mixed</code> — <code>ENT B2W9</code> (10+6 HTML fus.)</td>
+                        <td>16</td>
+                        <td class="text-emerald-300 font-bold">+18 / +8</td>
+                        <td class="text-emerald-300">89.45→89.67%</td>
+                        <td>95.41→95.31%</td>
+                        <td class="text-emerald-300">92.43→92.49% <span class="text-[9px]">[92.5]</span></td>
+                        <td class="text-emerald-300">92.20→92.27%</td>
+                        <td>0.9742 = 0.9742 <span class="text-[9px]">(9/16)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.30×</td>
+                    </tr>
+                    <tr class="bg-emerald-500/15">
+                        <td class="font-sans font-bold text-emerald-300"><code>Mixed</code> — <code>ENT B2W49</code> (7×7)</td>
+                        <td>10</td>
+                        <td class="text-emerald-300 font-bold">+29 / +19</td>
+                        <td class="text-emerald-300 font-bold">88.64→89.22% <span class="text-[9px]">(p=0.015*, 8-1-1)</span></td>
+                        <td>95.80→95.42%</td>
+                        <td class="text-emerald-300">92.22→92.32% <span class="text-[9px]">(6-1-3)</span></td>
+                        <td class="text-emerald-300">91.93→92.08%</td>
+                        <td class="text-emerald-300 font-bold">0.9739→0.9761 <span class="text-[9px]">(p=0.036*, 9/10)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.32×</td>
+                    </tr>
+                    <tr class="bg-slate-800/60 font-semibold">
+                        <td class="font-sans text-sky-300">Subtotal ResNet-18 — <code>MixedPool2d</code></td>
+                        <td><strong>46</strong></td>
+                        <td class="text-emerald-300">+61 / +45</td>
+                        <td class="text-emerald-300">89.27→89.53%</td>
+                        <td>95.50→95.30%</td>
+                        <td class="text-emerald-300">92.38→92.42% <span class="text-[9px]">(22-3-21)</span></td>
+                        <td class="text-emerald-300">92.14→92.19%</td>
+                        <td class="text-emerald-300">0.9744→0.9748 <span class="text-[9px]">(25/46)</span></td>
+                        <td class="text-emerald-300">0 / 0</td>
+                        <td class="text-emerald-300">2.31×</td>
+                    </tr>
+                    <tr class="bg-emerald-500/20 font-bold">
+                        <td class="font-sans text-white">TOTAL ResNet-18 M+G (<code>ISIC archive2</code>)</td>
+                        <td><strong>120</strong></td>
+                        <td class="text-emerald-300">+142 / +110</td>
+                        <td class="text-emerald-300">89.18→89.41% <span class="text-[9px]">(p=0.032*, 70-5-45)</span></td>
+                        <td>95.59→95.40%</td>
+                        <td class="text-emerald-300">92.38→92.41% <span class="text-[9px]">(63-3-54)</span></td>
+                        <td class="text-emerald-300">92.13→92.17%</td>
+                        <td class="text-emerald-300">0.9744→0.9754 <span class="text-[9px]">(p=0.0049**, 74/120)</span></td>
+                        <td class="text-emerald-300">0 / 0</td>
+                        <td class="text-emerald-300">2.37×</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 my-auto text-xs text-slate-300">
+            <div class="glass-card p-3 border-emerald-500/30">
+                <h4 class="font-bold text-emerald-300 uppercase mb-0.5">Resultados en <code>ResNet-18 archive2</code></h4>
+                <p><strong>8 de 10 configuraciones</strong> suben TP (<strong>+142 TP, p=0.032*, 70-5-45</strong>) y <strong>8 de 10</strong> ganan/empatan AUC (<strong>p=0.0049**</strong>) a <strong>2.37×</strong> velocidad: destacan <strong><code>Mixed ENT B2W49</code> (+29 TP, Sens p=0.015*, AUC p=0.036*, 9/10)</strong>, <strong><code>Gated VAR B2W49</code> (92.69% Acc, -19 FP, pico 0.9826 AUC)</strong>, <strong><code>Gated SMO B2W1</code> (+28 TP, AUC p=0.008**)</strong> y <code>Gated ENT B2W49</code> (AUC p=0.048*).</p>
+            </div>
+            <div class="glass-card p-3 border-amber-500/30">
+                <h4 class="font-bold text-amber-300 uppercase mb-0.5">Retrocesos y pendientes</h4>
+                <p>Únicos retrocesos en <code>archive2</code>: <strong><code>Gated ENT B7W0</code></strong> (-3 TP, Acc 92.39→92.22%, AUC 0.9751→0.9758) y <strong><code>Mixed VAR B2W49</code></strong> (-7 TP por <code>s437</code>, aunque gana 6/10 TP y pico 93.80% Acc). Faltan <strong><code>Tree2</code> en ResNet-18</strong>, <code>Gated SMO B2W9</code> y JSON de los HTML fusionados (<code>ENT B7W0</code> 20, <code>ENT B2W9</code> 16).</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 12: MGT DATASETS MENORES & AUDITORIA INTEGRAL -->
+    <section class="slide" data-section="MGT Menor & Audit">
+        <div class="flex items-center justify-between mb-2">
+            <div>
+                <span class="text-xs uppercase tracking-wider text-amber-400 font-bold">9. Generalizing Pooling — Datasets Menores y Auditoría (N = 303 Únicos)</span>
+                <h2 class="text-2xl md:text-3xl font-bold text-white"><code>Mixed</code> en <code>archive</code> / <code>archive_2k_2</code> (N = 54) y Consolidado M+G+T</h2>
+            </div>
+            <span class="text-xs font-mono text-slate-400">10 / 12</span>
+        </div>
+
+        <div class="glass-card p-2.5 overflow-x-auto mb-3">
+            <table class="w-full table-clean text-left text-[11px]">
+                <thead>
+                    <tr>
+                        <th>ResNet-18 — Dataset × Descriptor × Ventana</th>
+                        <th>$N$</th>
+                        <th>$\Delta$ TP / $\Delta$ FP</th>
+                        <th>Sensibilidad</th>
+                        <th>Especificidad</th>
+                        <th>Accuracy [G-E-P]</th>
+                        <th>F1-Score</th>
+                        <th>AUC-ROC [Gan. / p]</th>
+                        <th>Colapsos (B/M)</th>
+                        <th>Speedup</th>
+                    </tr>
+                </thead>
+                <tbody class="font-mono">
+                    <tr class="bg-sky-500/10">
+                        <td class="font-sans text-sky-300"><code>Mixed</code> — <code>VAR B2W1</code> (<code>ISIC archive</code>)</td>
+                        <td>10</td>
+                        <td>-4 / <span class="text-emerald-300">-12</span></td>
+                        <td>87.17→87.03%</td>
+                        <td class="text-emerald-300">89.11→89.44%</td>
+                        <td class="text-emerald-300">88.23→88.35% <span class="text-[10px]">(6-0-4)</span></td>
+                        <td class="text-emerald-300">87.06→87.17%</td>
+                        <td class="text-emerald-300 font-bold">0.9558→0.9582 <span class="text-[10px]">(8/10)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.27×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-sky-200"><code>Mixed</code> — <code>VAR B2W49</code> (<code>archive</code>, HTML)</td>
+                        <td>4</td>
+                        <td>0 / <span class="text-emerald-300">-15</span></td>
+                        <td>85.00 = 85.00%</td>
+                        <td class="text-emerald-300 font-bold">88.61→89.65%</td>
+                        <td class="text-emerald-300">86.97→87.54% <span class="text-[10px]">(2-1-1)</span></td>
+                        <td class="text-emerald-300">85.52→86.06%</td>
+                        <td class="text-emerald-300">0.9534→0.9550 <span class="text-[10px]">(2/4)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.25×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-slate-200"><code>Mixed</code> — <code>VAR B3W0</code> (<code>ISIC archive</code>)</td>
+                        <td>10</td>
+                        <td><span class="text-emerald-300 font-bold">+13</span> / +31</td>
+                        <td class="text-emerald-300">87.40→87.83%</td>
+                        <td>88.86→88.00%</td>
+                        <td>88.20→87.92% <span class="text-[10px]">(3-1-6)</span></td>
+                        <td>87.07→86.85%</td>
+                        <td class="text-emerald-300">0.9549→0.9569 <span class="text-[10px]">(6/10)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.28×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-rose-200"><code>Mixed</code> — <code>ENT B3W0</code> (<code>ISIC archive</code>)</td>
+                        <td>10</td>
+                        <td>-40 / +29</td>
+                        <td>88.47→87.13%</td>
+                        <td>89.81→89.00%</td>
+                        <td class="text-rose-300">89.20→88.15% <span class="text-[10px]">(p=0.042*, 2-0-8)</span></td>
+                        <td class="text-rose-300">88.17→86.98%</td>
+                        <td>0.9582→0.9575 <span class="text-[10px]">(3/10)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.27×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-rose-200"><code>Mixed</code> — <code>ENT B7W0</code> (<code>ISIC archive</code>)</td>
+                        <td>10</td>
+                        <td>-41 / +2</td>
+                        <td class="text-rose-300">89.23→87.87% <span class="text-[10px]">(p=0.045*)</span></td>
+                        <td>89.14→89.08%</td>
+                        <td class="text-rose-300">89.18→88.53% <span class="text-[10px]">(p=0.025*, 1-2-7)</span></td>
+                        <td class="text-rose-300">88.24→87.45%</td>
+                        <td class="text-emerald-300">0.9598→0.9605 <span class="text-[10px]">(7/10)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.27×</td>
+                    </tr>
+                    <tr>
+                        <td class="font-sans text-amber-200"><code>Mixed</code> — <code>ENT B2W1</code> (<code>archive_2k_2</code>)</td>
+                        <td>10</td>
+                        <td>-50 / <span class="text-emerald-300 font-bold">-29</span></td>
+                        <td class="text-rose-300">86.30→84.63% <span class="text-[10px]">(p=0.021*)</span></td>
+                        <td class="text-emerald-300 font-bold">95.10→96.07%</td>
+                        <td>90.70→90.35% <span class="text-[10px]">(3-0-7)</span></td>
+                        <td>90.27→89.76%</td>
+                        <td class="text-emerald-300">0.9704→0.9723 <span class="text-[10px]">(Loss .015→.0002)</span></td>
+                        <td class="text-emerald-300 font-bold">0 / 0</td>
+                        <td>2.28×</td>
+                    </tr>
+                    <tr class="bg-slate-800/60 font-semibold">
+                        <td class="font-sans text-slate-200">Subtotal <code>Mixed</code> Datasets Menores (<code>arch+2k_2</code>)</td>
+                        <td>54</td>
+                        <td class="text-rose-300">-122 / +6</td>
+                        <td>87.51→86.76%</td>
+                        <td>90.27 = 90.27%</td>
+                        <td>88.94→88.58%</td>
+                        <td>88.01→87.58%</td>
+                        <td class="text-emerald-300">0.9594→0.9606 <span class="text-[10px]">(30/54)</span></td>
+                        <td class="text-emerald-300">0 / 0</td>
+                        <td class="text-emerald-300">2.27×</td>
+                    </tr>
+                    <tr class="bg-slate-800/60 font-semibold">
+                        <td class="font-sans text-emerald-300">Subtotal ResNet-18 M+G ALL (incl. menores)</td>
+                        <td>174</td>
+                        <td class="text-emerald-300">+20 / +116</td>
+                        <td>88.66→88.59%</td>
+                        <td>93.94→93.81%</td>
+                        <td>91.31→91.22% <span class="text-[10px]">[92.1=92.1]</span></td>
+                        <td>90.84→90.73%</td>
+                        <td class="text-emerald-300 font-bold">0.9698→0.9708 <span class="text-[10px]">(p=0.0021**, 104/174)</span></td>
+                        <td class="text-emerald-300">0 / 0</td>
+                        <td class="text-emerald-300">2.36×</td>
+                    </tr>
+                    <tr class="bg-slate-900/60 font-bold">
+                        <td class="font-sans text-amber-200">TOTAL <code>M+G+T</code> en <code>ISIC archive2</code></td>
+                        <td><strong>249</strong></td>
+                        <td class="text-emerald-300">+149 / +1152</td>
                         <td class="text-emerald-300">88.12→88.24%</td>
                         <td>93.83→92.91%</td>
                         <td>90.98→90.58% <span class="text-[10px]">[91.50]</span></td>
-                        <td>91.32→91.31% <span class="text-[10px]">(118-10-108)</span></td>
-                        <td>0.9696→0.9689 <span class="text-[10px]">(130-0-119)</span></td>
+                        <td>90.74→90.44%</td>
+                        <td>0.9696→0.9689 <span class="text-[10px]">(130/249)</span></td>
                         <td>4 / 12</td>
-                        <td class="text-emerald-300 font-bold">2.02×</td>
+                        <td class="text-emerald-300">2.02×</td>
+                    </tr>
+                    <tr class="bg-emerald-500/15 font-bold">
+                        <td class="font-sans text-white">TOTAL GLOBAL <code>M+G+T</code> Deduplicado</td>
+                        <td><strong>303</strong></td>
+                        <td class="text-emerald-300">+27 / +1158</td>
+                        <td>88.01→87.98%</td>
+                        <td>93.20→92.44%</td>
+                        <td>90.62→90.22% <span class="text-[10px]">[91.20]</span></td>
+                        <td>90.24→89.92%</td>
+                        <td>0.9677→0.9674 <span class="text-[10px]">(160/303)</span></td>
+                        <td>4 / 12</td>
+                        <td class="text-emerald-300">2.04×</td>
                     </tr>
                 </tbody>
             </table>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-auto text-xs text-slate-300">
-            <div class="glass-card p-4 border-emerald-500/30">
-                <h4 class="font-bold text-emerald-300 uppercase mb-1">Salto Decisivo en ResNet-18 (<code>N=120</code> arch2 / <code>N=64</code> físicos en mgt/)</h4>
-                <p>En <code>archive2</code> consolidado (<strong>N=120</strong>): <strong>+142 TP (Sens p=0.0320*, 70-5-45)</strong> y <strong>AUC p=0.0049** (74-0-46)</strong>; en los <code>N=64</code> físicos de <code>mgt/resnet/</code>: <strong>+99 TP (p=0.0207*)</strong> y <strong>AUC p=0.0112*</strong>. Destacan <code>Mixed ENT B2W49</code> (<strong>Sens p=0.0153*, AUC p=0.0356*</strong>), <code>Mixed ENT B2W9</code> (<strong>+33 TP, 92.66% Acc</strong>) y <code>Gated VAR B2W49</code> (<strong>92.69% Acc, pico 0.9826 AUC</strong>).</p>
+            <div class="glass-card p-3.5 border-amber-500/30">
+                <h4 class="font-bold text-amber-300 uppercase mb-1">Efecto del tamaño de dataset (<code>archive</code> / <code>2k_2</code> vs <code>archive2</code>)</h4>
+                <p>En datasets pequeños (<code>600–660</code> imgs test), <strong><code>MixedPool2d</code> supera en <code>ENT B3W0/B7W0 archive</code> (<code>Acc p=0.042*/0.025*</code>) y <code>ENT B2W1 2k_2</code> (<code>Sens p=0.021*</code>)</strong>. Con <code>VAR B2W1/B2W49</code> gana <code>MorphPool</code> en Acc/Spec (-27 FP), suma <strong>+13 TP en <code>VAR B3W0</code></strong> y mejora <strong>AUC en 5/6 casos (<code>0.9594→0.9606</code>)</strong> a <strong>2.27×</strong> velocidad.</p>
             </div>
-            <div class="glass-card p-4 border-amber-500/30">
-                <h4 class="font-bold text-amber-300 uppercase mb-1">CNN Simple (N=129): Empate en Mediana y Subconjunto Limpio</h4>
-                <p>Las medianas empatan o favorecen a MorphPool (<code>90.80%</code> en Gated, <code>90.85%</code> en Mixed) y en las <strong>236/249 corridas limpias de archive2</strong> hay empate técnico de Acc (<strong>91.32→91.31%, 118-10-108</strong>) con <strong>+153 TP</strong> para MorphPool. Toda la brecha media viene de 4 colapsos en CNN Simple (<code>s979 -31.7%</code>, <code>s584</code>, <code>s29</code>, <code>s759</code>).</p>
+            <div class="glass-card p-3.5 border-sky-500/30">
+                <h4 class="font-bold text-sky-300 uppercase mb-1">Conteo y depuración M+G+T (<code>N = 303</code> únicos)</h4>
+                <p>• <strong>Carpetas combinadas:</strong> en <code>mgt/resnet/ENT/</code>, <code>gated ENT B7W0</code> tiene 1 JSON (10) + 20 HTML (= <code>20</code> únicos) y <code>mixed ENT B2W9</code> tiene 1 JSON (10) + 16 HTML (= <code>16</code>); en <code>SMO B2W1</code> hay 20 HTML en <code>mgt/</code> + 10 JSON en <code>maxblur/resnet/SMO/</code> (= <code>20</code>).<br>• <strong>Incompletos/duplicados:</strong> <code>tree2 B2W9 n=9</code>, <code>gated VAR B7W0 n=4</code>, <code>mixed VAR B2W49 arch n=4</code>, 1 duplicado en <code>dpp/simple/SMO/</code> y 1 carpeta vacía (<code>mixed ENT B7W0 archive2</code>).</p>
             </div>
         </div>
     </section>
 
-    <!-- SLIDE 10: COLAPSOS, CALIBRACION Y EFICIENCIA -->
-    <section class="slide" data-section="Estabilidad & Speed">
-        <div class="flex items-center justify-between mb-4">
+    <!-- SLIDE 11: RESUMEN SOTA ENRIQUECIDO -->
+    <section class="slide" data-section="Resumen SOTA">
+        <div class="flex items-center justify-between mb-2">
             <div>
-                <span class="text-xs uppercase tracking-wider text-rose-400 font-bold">9. Diagnóstico de Estabilidad y Eficiencia</span>
-                <h2 class="text-3xl font-bold text-white">Colapsos de Umbral (p = 0.5) vs. Eficiencia Computacional</h2>
+                <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">10. Resumen Comparativo Global (N = 727 + s590)</span>
+                <h2 class="text-2xl md:text-3xl font-bold text-white">Resumen SOTA: Resultados por Familia, Arquitectura y Partición</h2>
             </div>
-            <span class="text-xs font-mono text-slate-400">10 / 11</span>
+            <span class="text-xs font-mono text-slate-400">11 / 12</span>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
+        <div class="glass-card p-2.5 overflow-x-auto mb-2.5">
+            <table class="w-full table-clean text-left text-[11px]">
+                <thead>
+                    <tr>
+                        <th>Familia SOTA (N)</th>
+                        <th>CNN Simple (112×112, N=473)</th>
+                        <th>ResNet-18 (224×224, N=254)</th>
+                        <th>Speedup &amp; Colapsos (B vs M)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="font-semibold text-sky-300">Detail-Preserving Pooling<br><span class="text-[10px] font-normal text-slate-400"><code>dpp_sym</code> / <code>dpp_asym</code> (N=214)</span></td>
+                        <td><code>dpp_sym</code> (100): 88.63→88.66% Acc (Med 90.70=90.70%), <strong>-371 FP</strong>; <code>ENT B2W1 +103 TP</code>; <code>ENT B7W0 +44 TP / -175 FP (7-0-3)</code><br><code>dpp_asym</code> (104): 89.85→88.61% (p=0.021*), pero <code>VAR</code> suma <strong>+209 TP</strong> (<code>B2W1 Sens p=0.045*</code>)</td>
+                        <td class="text-emerald-300"><code>dpp_sym SMO B2W1</code> (n=10): <strong>+8 TP, -32 FP</strong>, Acc 91.90→<strong>92.30% (6-2-2)</strong>, AUC 0.9733→<strong>0.9750 (8-0-2)</strong><br><span class="text-[10px] text-slate-400">Pendiente: <code>dpp_asym</code> y <code>W9/W49/VAR/ENT</code> en RN-18</span></td>
+                        <td class="font-mono text-[10px]"><strong class="text-emerald-300">1.61×</strong> Simp. (63.6→39.6s)<br><strong class="text-emerald-300">2.94×</strong> RN (282.1→96.0s)<br>Col Simp 12→18 | RN <strong>0→0</strong></td>
+                    </tr>
+                    <tr class="bg-emerald-500/10">
+                        <td class="font-semibold text-indigo-300">Anti-Aliased MaxBlurPool<br><span class="text-[10px] font-normal text-slate-400"><code>b = 2, 3, 5</code> (N=210 reales)</span></td>
+                        <td class="text-emerald-300"><code>arch2</code> (130): <strong>+403 TP, -117 FP</strong>, 88.92→89.32% | <code>SMO</code> (70): <strong>+1.51% Acc (p=0.014*)</strong>, <code>F1 p=0.010*</code>, <code>AUC p=0.012*</code>, <strong>-854 FP</strong><br><code>b=3</code> (80): <strong>+429 TP, -465 FP (F1 p=0.020*)</strong> | <code>archive</code> (10): +1.02% Acc, 8/10 AUC</td>
+                        <td class="text-emerald-300"><code>arch2</code> (70): 92.45→92.47% Acc, <strong>-93 FP</strong>, AUC 0.9749→<strong>0.9753 (38/70)</strong>, Loss .0039→.0032<br><code>ENT</code> (30): <strong>+65 TP (-65 FN)</strong>, 92.58% Acc | <code>SMO</code> Spec p=0.024* (95.94% W9)</td>
+                        <td class="font-mono text-[10px]"><strong class="text-sky-300">1.00×</strong> (Paridad GPU)<br>40.2s Simp. / 96.0s RN<br>Col Simp 11→7 | RN <strong>0→0</strong><br>Tot arch2: <strong>+328 TP, -210 FP</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="font-semibold text-amber-300">Mixed / Gated / Tree2<br><span class="text-[10px] font-normal text-slate-400">AISTATS 2016 (N=303 únicos)</span></td>
+                        <td>Global (129): 89.67→88.87% por 4 colapsos extremos (<code>s979, s584, s29, s759</code>), pero <strong>Mediana 90.70=90.70%</strong><br>Limpio (116): 90.22→90.17% (55-7-54) | <code>Gated VAR B2W9</code>: <strong>+93 TP, -37 FP</strong></td>
+                        <td class="text-emerald-300 font-semibold"><code>arch2</code> (120): <strong>+142 TP / -142 FN (Sens 89.18→89.41%, p=0.0320*, 70-5-45)</strong>, <strong>AUC 0.9744→0.9754 (p=0.0049**, 74/120)</strong><br><code>Menores</code> (54): Acc 88.94→88.58%, AUC 0.9594→<strong>0.9606 (30/54)</strong></td>
+                        <td class="font-mono text-[10px]"><strong class="text-emerald-300">1.33×</strong> Simp. (Tree2 1.19×)<br><strong class="text-emerald-300">2.37×</strong> RN (Gated 2.41×, Mix 2.31×)<br>Col Simp 4→12 | RN <strong>0→0</strong></td>
+                    </tr>
+                    <tr class="bg-slate-800/75 font-bold">
+                        <td class="text-white">CONSOLIDADO GLOBAL (N=727)</td>
+                        <td class="font-normal text-slate-200">Acc 89.08→88.73% (sd ±5.04%) • Victorias: <strong>Acc 43.1%</strong> (47.8% G+E), AUC 46.5%, TP 46.3% (48.8% G+E)</td>
+                        <td class="text-emerald-300"><code>arch2</code> (200): <strong>+75 TP, -15 FP</strong>, Acc 92.38→92.43% (50.5% / <strong>56.0% G+E</strong>), TP <strong>51.0% (56.5% G+E)</strong>, F1 <strong>54.5%</strong>, AUC <strong>60.0% (p=0.0023**)</strong><br>Global (254): <strong>AUC 0.9713→0.9722 (p=0.0008***, 59.1% 150/254)</strong> • Pico 93.80% Acc / 0.9826 AUC</td>
+                        <td class="font-mono text-[10px] text-emerald-300">1.33× Simp (86%+)<br>1.94× RN Global<br>Col Simp 32→41 | RN <strong>0/254</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="glass-card p-3 border-emerald-500/35">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">1. ResNet-18 vs. CNN Simple (% Victorias)</h4>
+                <p class="text-[11px] text-slate-300 leading-relaxed">Con <code>BatchNorm</code> + residuos desaparecen los colapsos (<strong>0/254</strong>) y la desviación de Accuracy baja <strong>9.7×</strong> (de <code>±5.04%</code> a <code>±0.52%</code>). Las victorias suben de <code>43.1%</code> Acc en Simple a <strong>56.0% Acc (G+E)</strong>, <strong>56.5% TP (G+E)</strong> y <strong>60.0% AUC (120/200)</strong> en <code>archive2</code> ResNet-18.</p>
+            </div>
+            <div class="glass-card p-3 border-sky-500/35">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-sky-300 mb-1">2. Dataset y Partición (<code>WX</code> vs <code>W0</code>)</h4>
+                <p class="text-[11px] text-slate-300 leading-relaxed">Rinde mejor en datasets grandes (<code>archive2</code> RN N=200: <code>+0.05%</code> Acc y <code>AUC p=0.0023**</code> vs menores N=54: <code>-0.36%</code> Acc). En <code>archive2</code> RN, las cuadrículas <strong><code>WX</code> (N=146) suman +124 TP, -29 FP, Acc p=0.052, AUC p=0.007** (90/146)</strong> frente a <code>B7W0</code> (<code>-49 TP</code>).</p>
+            </div>
+            <div class="glass-card p-3 border-amber-500/35">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">3. Colores Falsos RGB (1,000 imgs ISIC)</h4>
+                <p class="text-[11px] text-slate-300 leading-relaxed"><strong><code>MorphPool SMO B2W1</code> genera 0.00% de colores falsos (ΔE_min = 0.0000)</strong> al seleccionar vectores reales. Todos los SOTA evaluados (DPP, MaxBlur, Mixed, Gated, Tree2) introducen <strong>91.48%–95.21%</strong> (224→112) y <strong>94.43%–96.81%</strong> (112→56) de píxeles RGB interpolados.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SLIDE 12: COLAPSOS, CALIBRACION, EFICIENCIA Y TRABAJO FUTURO -->
+    <section class="slide" data-section="Estabilidad & Speed">
+        <div class="flex items-center justify-between mb-2">
+            <div>
+                <span class="text-xs uppercase tracking-wider text-rose-400 font-bold">11. Diagnóstico de Estabilidad, Eficiencia y Trabajo Futuro</span>
+                <h2 class="text-2xl md:text-3xl font-bold text-white">Colapsos (p = 0.5), Eficiencia Computacional y Hoja de Ruta</h2>
+            </div>
+            <span class="text-xs font-mono text-slate-400">12 / 12</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2.5">
             <!-- Colapsos y Mediana -->
-            <div class="glass-card p-5 border-rose-500/30">
-                <h3 class="text-lg font-bold text-rose-300 mb-3">Colapsos de Calibración en CNN Simple (112×112)</h3>
-                <p class="text-xs text-slate-300 mb-3">En <code>CNN Simple</code> sin calibración de umbral, semillas individuales sufren desplome de Sensibilidad o Especificidad (&lt;70%) conservando un <strong>AUC &gt; 0.92–0.96</strong> (problema de umbral fijo 0.5, no de separabilidad).</p>
-                <table class="w-full table-clean text-left font-mono text-[11px] mb-3">
+            <div class="glass-card p-4 border-rose-500/30">
+                <h3 class="text-base font-bold text-rose-300 mb-2">Colapsos de Calibración en CNN Simple (112×112)</h3>
+                <p class="text-[11px] text-slate-300 mb-2">En <code>CNN Simple</code> sin calibración de umbral, semillas individuales sufren desplome de Sensibilidad o Especificidad (&lt;70%) conservando un <strong>AUC &gt; 0.92–0.96</strong> (problema de umbral fijo 0.5, no de separabilidad).</p>
+                <table class="w-full table-clean text-left font-mono text-[11px] mb-2">
                     <thead>
                         <tr><th>Suite (CNN Simple)</th><th>Colapsos Base vs Morph</th><th>Acc Limpio (N)</th></tr>
                     </thead>
@@ -1277,14 +1835,14 @@
                     </tbody>
                 </table>
                 <div class="text-[11px] text-slate-400">
-                    Ejemplos extremos bidireccionales: DPP s684 (<strong>Morph +27.6%</strong>) y MaxBlur s411 (<strong>Morph +27.0%</strong>) vs. Gated s979 (<strong>Morph -31.7%</strong>).
+                    Extremos bidireccionales: DPP s684 (<strong>Morph +27.6%</strong>) y MaxBlur s411 (<strong>Morph +27.0%</strong>) vs. Gated s979 (<strong>Morph -31.7%</strong>).
                 </div>
             </div>
 
             <!-- Eficiencia y Loss -->
-            <div class="glass-card p-5 border-emerald-500/30">
-                <h3 class="text-lg font-bold text-emerald-300 mb-3">Eficiencia GPU (Tesla T4) y Calibración BCE Loss</h3>
-                <table class="w-full table-clean text-left font-mono text-[11px] mb-3">
+            <div class="glass-card p-4 border-emerald-500/30">
+                <h3 class="text-base font-bold text-emerald-300 mb-2">Eficiencia GPU (Tesla T4) y Calibración BCE Loss</h3>
+                <table class="w-full table-clean text-left font-mono text-[11px] mb-2">
                     <thead>
                         <tr><th>Comparativa (Modelo)</th><th>Tiempo Base → Morph</th><th>Aceleración</th><th>Loss (B → M)</th></tr>
                     </thead>
@@ -1297,49 +1855,29 @@
                         <tr><td class="font-sans">MaxBlur (Simple 130 / RN 70)</td><td>40.3→40.2 / 95.7→96.0s</td><td class="text-sky-300">1.00× (Paridad)</td><td class="text-emerald-300">0.128→0.127 (arch2)</td></tr>
                     </tbody>
                 </table>
-                <div class="p-3 rounded-lg bg-slate-900/75 text-xs text-slate-300">
-                    <strong class="text-emerald-300">Beneficio arquitectónico:</strong> Al no requerir backpropagation por pesos del pooling en capa 1, <strong>MorphPool ahorra horas de entrenamiento GPU</strong> (ej. de 4.39 h a 2.51 h en DPP; de <strong>10.20 h a 5.00 h</strong> en MGT N=303) manteniendo o superando el rendimiento en backbones profundos.
+                <div class="p-2.5 rounded-lg bg-slate-900/75 text-[11px] text-slate-300">
+                    <strong class="text-emerald-300">Costo en GPU:</strong> Sin backpropagation en pesos de pooling, <strong>MorphPool reduce horas de GPU</strong> (4.39 h → 2.51 h en DPP; <strong>10.20 h → 5.00 h</strong> en MGT N=303) manteniendo rendimiento en ResNet-18.
                 </div>
             </div>
         </div>
-    </section>
 
-    <!-- SLIDE 11: CONCLUSIONES Y HOJA DE RUTA -->
-    <section class="slide" data-section="Conclusiones">
-        <div class="flex items-center justify-between mb-4">
-            <div>
-                <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">10. Síntesis Final y Próximos Pasos</span>
-                <h2 class="text-3xl font-bold text-white">Conclusiones de la Comparativa SOTA y Hoja de Ruta</h2>
+        <div class="glass-card p-3.5 border-sky-500/35">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-sky-300">Trabajo Futuro</h3>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">Pendientes</span>
             </div>
-            <span class="text-xs font-mono text-slate-400">11 / 11</span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
-            <div class="glass-card p-5 border-emerald-500/35">
-                <h3 class="text-lg font-bold text-emerald-300 mb-3">Conclusiones Empíricas frente al SOTA (N = 727)</h3>
-                <ul class="space-y-2.5 text-sm text-slate-300">
-                    <li><span class="badge-win">1. Frente a MaxBlurPool (N=200 arch2):</span> Al comparar dos operadores sin pesos entrenables, MorphPool gana globalmente (<code>+328 TP, -210 FP, 90.15→90.42%</code>), vence significativamente en Simple <code>SMO</code> (<code>p=0.0137*</code> Acc, <code>p=0.0116*</code> AUC) y suma <strong>+65 TP</strong> en ResNet-18 <code>ENT</code> (N=30) a igual velocidad (<code>1.00×</code>).</li>
-                    <li><span class="badge-tie">2. Frente a SOTA paramétrico en Simple:</span> En <code>CNN Simple</code> (<code>112×112</code>), <code>dpp_asym</code>/<code>Gated</code>/<code>Tree2</code> aprovechan pesos aprendibles para reducir colapsos a umbral fijo, aunque MorphPool empata las medianas (<code>~90.7–90.8%</code>) y supera en <code>TP</code> con <code>VAR</code> (<code>+209 TP</code> vs DPP).</li>
-                    <li><span class="badge-win">3. Superioridad en ResNet-18 (N=254):</span> Con <strong>0/254 colapsos</strong>, MorphPool logra <strong>AUC significativamente superior (p=0.0008*** global / p=0.0023** en archive2)</strong>, detecta <strong>+142 melanomas más frente a Gated+Mixed (p=0.0320*)</strong> y acelera <strong>2.31×–2.94×</strong> frente a SOTA aprendibles.</li>
-                </ul>
-            </div>
-
-            <div class="glass-card p-5 border-sky-500/35">
-                <h3 class="text-lg font-bold text-sky-300 mb-3">Higiene del Repositorio &amp; Siguientes Experimentos</h3>
-                <div class="space-y-3 text-xs text-slate-300">
-                    <div class="p-3 rounded-lg bg-slate-900/75 border border-slate-700/80">
-                        <strong class="text-amber-300">Reubicación y limpieza de carpetas:</strong>
-                        <br>• Queda por mover hacia <code>mixed_gated_tree/resnet/</code> la carpeta residual <code>resnet18_gated_vs_SMO_B2W1</code> de <code>maxblur/resnet/SMO/</code> y eliminar <code>simple_mixed_vs_SMO_B2W9</code> de <code>dpp/simple/SMO/</code> (y los HTML repetidos/fusionados en <code>mgt/resnet/</code>).
-                        <br>• Completar parciales (<code>dpp_asym ENT B7W0</code> 4/10, <code>tree2 B2W9</code> 9/10, <code>gated VAR B7W0</code> 4/10, <code>mixed ENT B2W9</code> 16/20, <code>mixed VAR B2W49 arch</code> 4/10) y la carpeta vacía <code>mixed ENT B7W0</code>.
-                    </div>
-                    <div class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
-                        <strong class="text-emerald-300">Prioridad #1 — Completar <code>ResNet-18</code> en <code>DPP</code> y <code>Tree2</code>:</strong>
-                        <br>Todavía faltan corridas de <strong><code>dpp_sym</code>/<code>dpp_asym</code> en ResNet-18</strong> (en <code>dpp/resnet/</code> solo existe <code>dpp_sym SMO B2W1</code>) y <strong><code>Tree2</code> en ResNet-18</strong>, además de ampliar <code>MaxBlur VAR</code> a particiones <code>B2W9/B2W49</code>.
-                    </div>
-                    <div class="p-3 rounded-lg bg-sky-500/10 border border-sky-500/30">
-                        <strong class="text-sky-300">Prioridad #2 — <code>VGG-16</code> &amp; Calibración de Umbral:</strong>
-                        <br>Evaluar <code>VGG-16</code> como tercer backbone y cuantificar el efecto del ajuste óptimo de umbral (Youden) en validación para eliminar los colapsos de <code>CNN Simple</code>.
-                    </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px] text-slate-300">
+                <div class="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+                    <strong class="text-emerald-300">1. Comparar en TODAS las capas (<code>pool_scope=all</code>):</strong>
+                    <br>Evaluar SOTA vs. MorphPool sustituyendo <strong>todas las capas de pooling</strong> de la red, no solo la primera (<code>first</code>).
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900/75 border border-slate-700/80">
+                    <strong class="text-amber-300">2. Completar ResNet-18 y limpieza:</strong>
+                    <br>Ejecutar <code>dpp_asym</code>, ampliar <code>dpp_sym</code> (<code>W9/W49/VAR/ENT</code>), correr <code>Tree2</code> en ResNet-18, añadir <code>MaxBlur VAR B2W9/B2W49</code>, completar parciales y reubicar carpetas residuales.
+                </div>
+                <div class="p-2.5 rounded-lg bg-sky-500/10 border border-sky-500/30">
+                    <strong class="text-sky-300">3. Tercer Backbone (<code>VGG-16</code>) y umbral Youden:</strong>
+                    <br>Evaluar en <code>VGG-16</code> y calibrar el umbral óptimo en validación para evitar los colapsos de <code>p=0.5</code> en <code>CNN Simple</code>.
                 </div>
             </div>
         </div>
@@ -1352,7 +1890,7 @@
 
 <!-- Controles -->
 <div id="controls">
-    <span id="slide-counter" class="text-xs font-mono text-slate-400 mr-1">1 / 11</span>
+    <span id="slide-counter" class="text-xs font-mono text-slate-400 mr-1">1 / 12</span>
     <button id="prev-btn" class="nav-btn" title="Anterior (←)">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/></svg>
     </button>
