@@ -21,9 +21,13 @@ def _make_pool_layer(
     partition='W0',
     blur_size=3,
     in_channels=3,
+    lexicographical=False,
 ):
     if use_morph:
-        return AdaptiveMorphPooling2d(2, 2, metric=metric, stat_window=stat_window, partition=partition)
+        return AdaptiveMorphPooling2d(
+            2, 2, metric=metric, stat_window=stat_window,
+            partition=partition, lexicographical=lexicographical,
+        )
     if pool_type == 'soft':
         return SoftPool2d(2, 2)
     if pool_type == 'maxblur':
@@ -42,6 +46,11 @@ def _make_pool_layer(
         return DetailPreservingPool2d(2, 2, in_channels=in_channels, variant='asym')
     if pool_type == 'stochastic':
         return StochasticPool2d(2, 2)
+    if pool_type == 'morph':
+        return AdaptiveMorphPooling2d(
+            2, 2, metric=metric, stat_window=stat_window,
+            partition=partition, lexicographical=lexicographical,
+        )
     if pool_type == 'avg':
         return nn.AvgPool2d(2, 2)
     return nn.MaxPool2d(2, 2)
@@ -57,6 +66,7 @@ class CNNClassifier(nn.Module):
         partition='W0',
         blur_size=3,
         pool_scope='first',
+        lexicographical=False,
     ):
         super().__init__()
         self.use_morph_pool = use_morph_pool
@@ -81,7 +91,7 @@ class CNNClassifier(nn.Module):
         self.pool = _make_pool_layer(
             pool_type=pool_type, use_morph=use_morph_pool, metric=metric,
             stat_window=stat_window, partition=partition, blur_size=blur_size,
-            in_channels=3,
+            in_channels=3, lexicographical=lexicographical,
         )
         self.morph_pool = self.pool
         self.max_pool_rgb = self.pool
@@ -90,12 +100,12 @@ class CNNClassifier(nn.Module):
             pool_int_1 = _make_pool_layer(
                 pool_type=pool_type, use_morph=use_morph_pool, metric=metric,
                 stat_window=stat_window, partition=partition, blur_size=blur_size,
-                in_channels=32,
+                in_channels=32, lexicographical=lexicographical,
             )
             pool_int_2 = _make_pool_layer(
                 pool_type=pool_type, use_morph=use_morph_pool, metric=metric,
                 stat_window=stat_window, partition=partition, blur_size=blur_size,
-                in_channels=64,
+                in_channels=64, lexicographical=lexicographical,
             )
         elif pool_scope == 'hybrid':
             pool_int_1 = _make_pool_layer(
@@ -134,7 +144,17 @@ class CNNClassifier(nn.Module):
 
 
 class PretrainedWithPool(nn.Module):
-    def __init__(self, backbone_name='resnet18', use_morph=False, metric='SMO', stat_window=None, pool_type='max', partition='W0', blur_size=3):
+    def __init__(
+        self,
+        backbone_name='resnet18',
+        use_morph=False,
+        metric='SMO',
+        stat_window=None,
+        pool_type='max',
+        partition='W0',
+        blur_size=3,
+        lexicographical=False,
+    ):
         super().__init__()
         self.backbone_name = backbone_name
 
@@ -166,7 +186,7 @@ class PretrainedWithPool(nn.Module):
         self.pool = _make_pool_layer(
             pool_type=pool_type, use_morph=use_morph, metric=metric,
             stat_window=stat_window, partition=partition, blur_size=blur_size,
-            in_channels=3,
+            in_channels=3, lexicographical=lexicographical,
         )
 
     def pooling_parameters(self):

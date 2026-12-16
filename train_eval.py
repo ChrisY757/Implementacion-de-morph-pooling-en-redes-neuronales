@@ -106,12 +106,12 @@ def parse_args():
         choices=[
             "max", "avg", "soft", "maxblur",
             "mixed", "gated", "tree2", "tree3",
-            "dpp_sym", "dpp_asym", "stochastic",
+            "dpp_sym", "dpp_asym", "stochastic", "morph",
         ],
         help=(
             "Pooling baseline/rival SOTA: max, avg, soft (ICCV 2021), maxblur (ICML 2019), "
-            "mixed/gated/tree2/tree3 (AISTATS 2016), dpp_sym/dpp_asym (CVPR 2018) o "
-            "stochastic (ICLR 2013, solo simple). El propuesto siempre es morph."
+            "mixed/gated/tree2/tree3 (AISTATS 2016), dpp_sym/dpp_asym (CVPR 2018), "
+            "stochastic (ICLR 2013, solo simple) o morph (MorphPool actual). El propuesto siempre es morph."
         )
     )
     parser.add_argument(
@@ -157,6 +157,13 @@ def parse_args():
         dest="amp",
         action="store_false",
         help="Desactiva precisión mixta FP16 forzando FP32 puro."
+    )
+    parser.add_argument(
+        "--morph-lex", "--lexicographical",
+        dest="morph_lex",
+        action="store_true",
+        default=False,
+        help="Activa el orden lexicográfico adaptativo completo (Def. 3 / Teorema 1) para desempatar máximos en T(v)."
     )
 
     return parser.parse_args()
@@ -294,26 +301,28 @@ def _precompute_static_features(model, model_name, images_tensor, batch_size, de
     return out_tensor
 
 
-def _build_model(model_name, pool_type, use_morph, metric, stat_window, partition, blur_size=3, pool_scope="first"):
+def _build_model(model_name, pool_type, use_morph, metric, stat_window, partition, blur_size=3, pool_scope="first", lexicographical=False):
     if model_name == "simple":
         return CNNClassifier(
             use_morph_pool=use_morph, metric=metric,
             stat_window=stat_window, pool_type=pool_type, partition=partition,
-            blur_size=blur_size, pool_scope=pool_scope,
+            blur_size=blur_size, pool_scope=pool_scope, lexicographical=lexicographical,
         ).to(DEVICE)
     return PretrainedWithPool(
         model_name, use_morph=use_morph, metric=metric,
-        stat_window=stat_window, pool_type=pool_type, partition=partition, blur_size=blur_size
+        stat_window=stat_window, pool_type=pool_type, partition=partition,
+        blur_size=blur_size, lexicographical=lexicographical,
     ).to(DEVICE)
 
 
 def run_experiment(model_name, pool_type, use_morph, name, epochs, batch_size, lr,
                    metric, stat_window, train_dataset, test_dataset, seed=42,
-                   partition="W0", use_amp=False, precomputed=None, blur_size=3, pool_scope="first"):
+                   partition="W0", use_amp=False, precomputed=None, blur_size=3,
+                   pool_scope="first", lexicographical=False):
     set_seed(seed)
     model = _build_model(
         model_name, pool_type, use_morph, metric, stat_window, partition,
-        blur_size=blur_size, pool_scope=pool_scope
+        blur_size=blur_size, pool_scope=pool_scope, lexicographical=lexicographical,
     )
 
     total_params = sum(p.numel() for p in model.parameters())
@@ -533,7 +542,8 @@ if __name__ == '__main__':
     print("\n" + "="*65)
     print(f" INICIO DEL EXPERIMENTO COMPARATIVO A/B (MELANOMA) - {args.model.upper()}")
     print(f" Dataset: {dataset_label} | Épocas: {epochs_list} | Batch Size: {batch_size} | LR: {lr}")
-    print(f" Métrica: {args.metric} | Dominio: {domain_label} | Pool Baseline: {args.pool.upper()} (scope={args.pool_scope}) | Seeds: {seeds_list}")
+    morph_tag = "MorphPool-Lex" if args.morph_lex else "MorphPool"
+    print(f" Métrica: {args.metric} | Dominio: {domain_label} | Pool Baseline: {args.pool.upper()} (scope={args.pool_scope}) | Propuesto: {morph_tag} | Seeds: {seeds_list}")
     print(f" Dispositivo: {DEVICE_NAME} | Precisión: {'AMP FP16 (Tensor Cores)' if use_amp else 'FP32'}")
     print("="*65)
 
@@ -551,6 +561,9 @@ if __name__ == '__main__':
         print(f"\n[!] ADVERTENCIA METODOLÓGICA: '{args.metric}' se evalúa sobre tensores normalizados con ImageNet")
         print("    (valores centrados en 0 y negativos). Se recomienda usar 'SMO', 'VAR' o 'ENT' para")
         print("    comparaciones consistentes entre arquitecturas.\n")
+
+    if args.pool == "morph" and not args.morph_lex:
+        print("\n[!] Advertencia: --pool morph sin --morph-lex compara MorphPool actual contra sí mismo.\n")
 
     train_dir = os.path.join(data_dir, "train")
     test_dir = os.path.join(data_dir, "test")
@@ -585,7 +598,8 @@ if __name__ == '__main__':
     tmp_prop_model = _build_model(
         args.model, args.pool if args.pool_scope == "hybrid" else "morph", True,
         args.metric, stat_window, partition_norm,
-        blur_size=args.blur_size, pool_scope=args.pool_scope
+        blur_size=args.blur_size, pool_scope=args.pool_scope,
+        lexicographical=args.morph_lex,
     )
     prop_train_x = _precompute_static_features(tmp_prop_model, args.model, train_dataset.images, batch_size, desc="MorphPool Train", use_amp=use_amp)
     prop_test_x = _precompute_static_features(tmp_prop_model, args.model, test_dataset.images, batch_size, desc="MorphPool Test", use_amp=use_amp)
@@ -619,6 +633,7 @@ if __name__ == '__main__':
         "dpp_sym": "Lite-DPP Sym (CVPR 2018) RGB",
         "dpp_asym": "Lite-DPP Asym (CVPR 2018) RGB",
         "stochastic": "StochasticPool2d (ICLR 2013) RGB",
+        "morph": f"MorphPool Actual ({args.metric} {short_domain_tag}) RGB",
     }
     pool_display = pool_display_map.get(args.pool, f"{args.pool.upper()}Pool RGB")
     scope_suffix = "" if args.pool_scope == "first" else f" [{args.pool_scope}]"
@@ -652,7 +667,7 @@ if __name__ == '__main__':
                 model_name=args.model,
                 pool_type=prop_pool_type,
                 use_morph=True,
-                name=f"Propuesto ({args.model.upper()} + MorphPool {args.metric} {short_domain_tag}{scope_suffix})",
+                name=f"Propuesto ({args.model.upper()} + {morph_tag} {args.metric} {short_domain_tag}{scope_suffix})",
                 epochs=ep,
                 batch_size=batch_size,
                 lr=lr,
@@ -666,6 +681,7 @@ if __name__ == '__main__':
                 precomputed=(prop_train_x, prop_test_x),
                 blur_size=args.blur_size,
                 pool_scope=args.pool_scope,
+                lexicographical=args.morph_lex,
             )
 
             run_output = (
@@ -677,6 +693,7 @@ if __name__ == '__main__':
                 "model": args.model,
                 "pool": args.pool,
                 "pool_scope": args.pool_scope,
+                "morph_lex": args.morph_lex,
                 "blur_size": args.blur_size,
                 "seed": seed,
                 "batch_size": batch_size,

@@ -111,13 +111,14 @@ class AdaptiveMorphPooling2d(nn.Module):
          El caso especial W1 corresponde a 1 sola región (imagen completa / global).
     """
 
-    def __init__(self, kernel_size=2, stride=2, metric='SMO', stat_window=None, partition='W0'):
+    def __init__(self, kernel_size=2, stride=2, metric='SMO', stat_window=None, partition='W0', lexicographical=False):
         super(AdaptiveMorphPooling2d, self).__init__()
         self.kernel_size = kernel_size     # Ventana de pooling (2x2)
         self.stride = stride               # Stride de pooling (2)
         self.metric = metric
         self.stat_window = stat_window     # None/2, 3, 5, 7 o 'global'
         self.partition = normalize_partition(partition, stat_window)
+        self.lexicographical = bool(lexicographical)
         self._layout_cache = {}
 
     def _get_subregion_layout(self, H, W, device):
@@ -228,7 +229,7 @@ class AdaptiveMorphPooling2d(nn.Module):
         else:
             raise ValueError(f"Descriptor desconocido: {self.metric}")
 
-    def forward(self, x):
+    def _extract_windows_psi_score(self, x):
         # x shape: [B, 3, H, W] -> Se procesa sobre 3 canales RGB
         B, C, H, W = x.shape
         kh, kw = self.kernel_size, self.kernel_size
@@ -286,11 +287,82 @@ class AdaptiveMorphPooling2d(nn.Module):
         sum_phi = torch.sum(phi, dim=1, keepdim=True)
         psi = torch.where(sum_phi > 1e-8, phi / (sum_phi + 1e-8), torch.full_like(phi, 1.0 / C))
 
-        # --- 4. Puntuación escalar T(v) = <v, psi> y selección del píxel ganador intacto ---
+        # --- 4. Puntuación escalar T(v) = <v, psi> ---
         score = torch.sum(x_win * psi, dim=1)  # [B, H_out, W_out, 4]
-        max_idx = torch.argmax(score, dim=-1, keepdim=True)
-        max_idx_expanded = max_idx.unsqueeze(1).expand(B, C, H_out, W_out, 1)
+        return x_win, psi, score
 
+    def _select_lexicographical(self, x_win, score, atol=0.0):
+        """
+        Aplica el orden lexicográfico completo según Def. 3 y Teorema 1 del artículo:
+        v_hat = (T(v), v_1, v_2, ..., v_C), con v_l = v_{l-1} para l >= 2 (orden fijo R > G > B).
+        """
+        C = x_win.size(1)
+        s_max = score.amax(dim=-1, keepdim=True)
+        cand = (score >= (s_max - atol)) if atol > 0.0 else (score == s_max)
+
+        for k in range(C):
+            vals_k = x_win[:, k]  # [B, H_out, W_out, 4] en orden fijo R > G > B
+            masked_k = torch.where(cand, vals_k, torch.full_like(vals_k, float("-inf")))
+            k_max = masked_k.amax(dim=-1, keepdim=True)
+            cand = cand & (vals_k == k_max)
+
+        return torch.argmax(cand.to(torch.int8), dim=-1, keepdim=True)
+
+    @torch.inference_mode()
+    def compare_lexicographical(self, x, atol=0.0):
+        """
+        Compara en un lote de entrada las salidas de MorphPool reducido actual vs.
+        MorphPool lexicográfico completo, devolviendo estadísticas de empates y cambios.
+        """
+        B, C, _, _ = x.shape
+        x_win, psi, score = self._extract_windows_psi_score(x)
+        _, _, H_out, W_out, _ = x_win.shape
+
+        orig_idx = torch.argmax(score, dim=-1, keepdim=True)
+        lex_idx = self._select_lexicographical(x_win, score, atol=atol)
+
+        s_max = score.amax(dim=-1, keepdim=True)
+        tied_mask = (score >= (s_max - atol)) if atol > 0.0 else (score == s_max)
+        tied_any = tied_mask.sum(dim=-1) > 1
+
+        first_tied_idx = torch.argmax(tied_mask.to(torch.int8), dim=-1, keepdim=True)
+        ref_rgb = torch.gather(
+            x_win, dim=-1, index=first_tied_idx.unsqueeze(1).expand(B, C, H_out, W_out, 1)
+        )
+        diff_rgb_mask = (x_win != ref_rgb).any(dim=1)  # [B, H_out, W_out, 4]
+        tied_distinct_rgb = (tied_mask & diff_rgb_mask).any(dim=-1)
+
+        orig_out = torch.gather(
+            x_win, dim=-1, index=orig_idx.unsqueeze(1).expand(B, C, H_out, W_out, 1)
+        ).squeeze(-1)
+        lex_out = torch.gather(
+            x_win, dim=-1, index=lex_idx.unsqueeze(1).expand(B, C, H_out, W_out, 1)
+        ).squeeze(-1)
+
+        changed_pixel = (lex_out != orig_out).any(dim=1)
+        changed_idx = (lex_idx.squeeze(-1) != orig_idx.squeeze(-1))
+
+        return {
+            "total_blocks": int(B * H_out * W_out),
+            "tied_any_count": int(tied_any.sum().item()),
+            "tied_distinct_rgb_count": int(tied_distinct_rgb.sum().item()),
+            "changed_pixel_count": int(changed_pixel.sum().item()),
+            "changed_idx_count": int(changed_idx.sum().item()),
+            "orig_out": orig_out,
+            "lex_out": lex_out,
+        }
+
+    def forward(self, x):
+        B, C, _, _ = x.shape
+        x_win, psi, score = self._extract_windows_psi_score(x)
+        _, _, H_out, W_out, _ = x_win.shape
+
+        if self.lexicographical:
+            max_idx = self._select_lexicographical(x_win, score)
+        else:
+            max_idx = torch.argmax(score, dim=-1, keepdim=True)
+
+        max_idx_expanded = max_idx.unsqueeze(1).expand(B, C, H_out, W_out, 1)
         out = torch.gather(x_win, dim=-1, index=max_idx_expanded).squeeze(-1)
         return out  # [B, 3, H_out, W_out]
 

@@ -159,11 +159,15 @@ def aggregate_report(results, output_path="reporte_agregado_semillas.html", conf
         }[pool_raw]
     elif pool_raw == "stochastic":
         pool_label_short = "StochasticPool (ICLR 2013)"
+    elif pool_raw == "morph":
+        pool_label_short = "MorphPool Actual"
     else:
         pool_label_short = pool_raw.upper()
     scope_raw = str(config.get("pool_scope", "first")).lower()
     scope_tag = "" if scope_raw == "first" else f" [{scope_raw}]"
-    pool_title = f"{pool_label_short} vs Morph{scope_tag}"
+    prop_short = "Morph-Lex" if config.get("morph_lex") else "Morph"
+    prop_label_short = "MorphPool-Lex" if config.get("morph_lex") else "MorphPool"
+    pool_title = f"{pool_label_short} vs {prop_short}{scope_tag}"
     metric_name = config.get("metric", "SMO")
     stat_win = config.get("stat_window", "2")
     partition_name = config.get("partition", "W0")
@@ -239,7 +243,7 @@ def aggregate_report(results, output_path="reporte_agregado_semillas.html", conf
                     <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold text-xs uppercase tracking-wider">
                         <th class="py-3 px-4">Métrica</th>
                         <th class="py-3 px-4">Baseline {pool_label_short} (Media ± Std)</th>
-                        <th class="py-3 px-4 text-indigo-900 bg-indigo-50/50">Propuesto MorphPool (Media ± Std)</th>
+                        <th class="py-3 px-4 text-indigo-900 bg-indigo-50/50">Propuesto {prop_label_short} (Media ± Std)</th>
                         <th class="py-3 px-4">Δ Medio</th>
                         <th class="py-3 px-4">Δ Std</th>
                         <th class="py-3 px-4">p-value</th>

@@ -110,12 +110,13 @@ def generate_html_report(baseline, proposed, config, output_path="reporte_experi
         return f'<span class="badge {cls}">{sym}{fmt}{unit}</span>'
 
     pool_code = str(config.get("pool", "max")).lower()
+    prop_short = "Morph-Lex" if config.get("morph_lex") else "Morph"
     if pool_code == "soft":
-        pool_tag = "SoftPool (ICCV 2021) vs Morph"
+        pool_tag = f"SoftPool (ICCV 2021) vs {prop_short}"
     elif pool_code == "maxblur":
         b_sz = config.get("blur_size", 3)
         b_name = {2: "Rect-2", 3: "Tri-3", 5: "Bin-5"}.get(b_sz, f"m={b_sz}")
-        pool_tag = f"MaxBlurPool (ICML 2019, {b_name}) vs Morph"
+        pool_tag = f"MaxBlurPool (ICML 2019, {b_name}) vs {prop_short}"
     elif pool_code in ("mixed", "gated", "tree2", "tree3"):
         mgt_names = {
             "mixed": "MixedPool (AISTATS 2016)",
@@ -123,18 +124,20 @@ def generate_html_report(baseline, proposed, config, output_path="reporte_experi
             "tree2": "TreePool 2-Level (AISTATS 2016)",
             "tree3": "TreePool 3-Level (AISTATS 2016)",
         }
-        pool_tag = f"{mgt_names[pool_code]} vs Morph"
+        pool_tag = f"{mgt_names[pool_code]} vs {prop_short}"
     elif pool_code in ("dpp_sym", "dpp_asym", "dpp"):
         dpp_names = {
             "dpp": "Lite-DPP Sym (CVPR 2018)",
             "dpp_sym": "Lite-DPP Sym (CVPR 2018)",
             "dpp_asym": "Lite-DPP Asym (CVPR 2018)",
         }
-        pool_tag = f"{dpp_names[pool_code]} vs Morph"
+        pool_tag = f"{dpp_names[pool_code]} vs {prop_short}"
     elif pool_code == "stochastic":
-        pool_tag = "StochasticPool (ICLR 2013) vs Morph"
+        pool_tag = f"StochasticPool (ICLR 2013) vs {prop_short}"
+    elif pool_code == "morph":
+        pool_tag = f"MorphPool Actual vs {prop_short}"
     else:
-        pool_tag = f"{pool_code.upper()} vs Morph"
+        pool_tag = f"{pool_code.upper()} vs {prop_short}"
     scope_code = str(config.get("pool_scope", "first")).lower()
     if scope_code != "first":
         pool_tag = f"{pool_tag} [{scope_code}]"
